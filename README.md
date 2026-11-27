@@ -59,12 +59,12 @@ Guardar el reporte antes y depues de refactorizar
 - Commits descriptivos referenciando el issue: `Extraer metodo de validacion. Fix #12`.
 
 ```powershell
-# Ejecutar una sola vez; reemplaza la URL por la de tu repositorio
+# Ejecutar una sola vez para este repositorio
 git init
 git add .
 git commit -m "Proyecto base: gestion de torneos"
 git branch -M master
-$repoUrl = "https://github.com/usuario/gestor-de-torneos.git"
+$repoUrl = "https://github.com/bitskoch/gestor-de-torneos.git"
 git remote add origin $repoUrl
 git push -u origin master
 git switch -c development
