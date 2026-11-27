@@ -1,12 +1,17 @@
 package com.torneos.equipo;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
 public class EquipoService {
+
+    private static final String SELECT_EQUIPOS = "SELECT id, nombre, ciudad, torneo_id FROM equipo";
+    private static final RowMapper<Equipo> EQUIPO_MAPPER = (rs, i) ->
+            new Equipo(rs.getInt("id"), rs.getString("nombre"), rs.getString("ciudad"), rs.getInt("torneo_id"));
 
     private final JdbcTemplate jdbc;
 
@@ -15,15 +20,11 @@ public class EquipoService {
     }
 
     public List<Equipo> listar() {
-        return jdbc.query("SELECT id, nombre, ciudad, torneo_id FROM equipo ORDER BY id",
-                (rs, i) -> new Equipo(rs.getInt("id"), rs.getString("nombre"), rs.getString("ciudad"), rs.getInt("torneo_id")));
+        return jdbc.query(SELECT_EQUIPOS + " ORDER BY id", EQUIPO_MAPPER);
     }
 
-    // VULNERABILIDAD (CWE-89): consulta concatenada -> SQL Injection
     public List<Equipo> buscarPorNombre(String q) {
-        String sql = "SELECT id, nombre, ciudad, torneo_id FROM equipo WHERE nombre LIKE '%" + q + "%'";
-        return jdbc.query(sql,
-                (rs, i) -> new Equipo(rs.getInt("id"), rs.getString("nombre"), rs.getString("ciudad"), rs.getInt("torneo_id")));
+        return jdbc.query(SELECT_EQUIPOS + " WHERE nombre LIKE ?", EQUIPO_MAPPER, "%" + q + "%");
     }
 
     public void validarDatos(String nombre, String ciudad) {
