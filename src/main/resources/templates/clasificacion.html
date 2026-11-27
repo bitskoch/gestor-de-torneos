@@ -1,0 +1,12 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"/><title>Gestion de Torneos</title></head><body>
+<h1>Tabla de posiciones</h1>
+<nav><a href="/">Inicio</a> | <a href="/torneos">Torneos</a> | <a href="/equipos">Equipos</a> | <a href="/partidos?torneoId=1">Partidos</a> | <a href="/clasificacion?torneoId=1">Clasificacion</a> | <a href="/login">Login</a></nav><hr/>
+<table border="1">
+<tr><th>#</th><th>Equipo</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr>
+<tr th:each="f, st : ${tabla}">
+  <td th:text="${st.count}"></td><td th:text="${f.equipo}"></td><td th:text="${f.pj}"></td>
+  <td th:text="${f.pg}"></td><td th:text="${f.pe}"></td><td th:text="${f.pp}"></td>
+  <td th:text="${f.gf}"></td><td th:text="${f.gc}"></td><td th:text="${f.diferencia}"></td><td th:text="${f.puntos}"></td>
+</tr>
+</table>
+</body></html>

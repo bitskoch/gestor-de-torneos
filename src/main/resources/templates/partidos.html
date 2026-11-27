@@ -1,0 +1,24 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"/><title>Gestion de Torneos</title></head><body>
+<h1>Partidos / Fixture</h1>
+<nav><a href="/">Inicio</a> | <a href="/torneos">Torneos</a> | <a href="/equipos">Equipos</a> | <a href="/partidos?torneoId=1">Partidos</a> | <a href="/clasificacion?torneoId=1">Clasificacion</a> | <a href="/login">Login</a></nav><hr/>
+<form method="post" action="/partidos/generar">
+  <input type="hidden" name="torneoId" th:value="${torneoId}"/>
+  <button type="submit">Generar fixture (torneo <span th:text="${torneoId}"></span>)</button>
+</form>
+<table border="1">
+<tr><th>Jornada</th><th>Local</th><th>Visitante</th><th>Resultado</th><th>Registrar</th></tr>
+<tr th:each="p : ${partidos}">
+  <td th:text="${p.jornada}"></td><td th:text="${p.localNombre}"></td><td th:text="${p.visitanteNombre}"></td>
+  <td th:text="${p.golesLocal != null} ? ${p.golesLocal} + ' - ' + ${p.golesVisitante} : 'Pendiente'"></td>
+  <td>
+    <form method="post" action="/partidos/resultado">
+      <input type="hidden" name="partidoId" th:value="${p.id}"/>
+      <input type="hidden" name="torneoId" th:value="${torneoId}"/>
+      <input name="golesLocal" type="number" style="width:50px"/> -
+      <input name="golesVisitante" type="number" style="width:50px"/>
+      <button type="submit">Guardar</button>
+    </form>
+  </td>
+</tr>
+</table>
+</body></html>

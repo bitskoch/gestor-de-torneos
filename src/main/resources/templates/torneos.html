@@ -1,0 +1,28 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"/><title>Gestion de Torneos</title></head><body>
+<h1>Torneos</h1>
+<nav><a href="/">Inicio</a> | <a href="/torneos">Torneos</a> | <a href="/equipos">Equipos</a> | <a href="/partidos?torneoId=1">Partidos</a> | <a href="/clasificacion?torneoId=1">Clasificacion</a> | <a href="/login">Login</a></nav><hr/>
+<table border="1">
+<tr><th>ID</th><th>Nombre</th><th>Tipo</th><th>Estado</th><th>Max</th><th>Acciones</th></tr>
+<tr th:each="t : ${torneos}">
+  <td th:text="${t.id}"></td><td th:text="${t.nombre}"></td><td th:text="${t.tipo}"></td>
+  <td th:text="${t.estado}"></td><td th:text="${t.maxEquipos}"></td>
+  <td>
+    <a th:href="@{/torneos/resumen(id=${t.id})}">Resumen</a> |
+    <a th:href="@{/partidos(torneoId=${t.id})}">Partidos</a> |
+    <a th:href="@{/clasificacion(torneoId=${t.id})}">Tabla</a>
+    <form method="post" action="/torneos/estado" style="display:inline">
+      <input type="hidden" name="id" th:value="${t.id}"/>
+      <select name="estado"><option>EN_CURSO</option><option>FINALIZADO</option></select>
+      <button type="submit">Cambiar estado</button>
+    </form>
+  </td>
+</tr>
+</table>
+<h3>Nuevo torneo</h3>
+<form method="post" action="/torneos">
+  Nombre: <input name="nombre"/>
+  Tipo: <select name="tipo"><option>LIGA</option><option>ELIMINATORIA</option><option>GRUPOS</option></select>
+  Max equipos: <input name="maxEquipos" type="number" value="8"/>
+  <button type="submit">Crear</button>
+</form>
+</body></html>

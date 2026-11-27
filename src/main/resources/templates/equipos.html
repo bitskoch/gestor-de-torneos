@@ -1,0 +1,25 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"/><title>Gestion de Torneos</title></head><body>
+<h1>Equipos</h1>
+<nav><a href="/">Inicio</a> | <a href="/torneos">Torneos</a> | <a href="/equipos">Equipos</a> | <a href="/partidos?torneoId=1">Partidos</a> | <a href="/clasificacion?torneoId=1">Clasificacion</a> | <a href="/login">Login</a></nav><hr/>
+<form method="get" action="/equipos/buscar">Buscar: <input name="q"/> <button type="submit">Buscar</button></form>
+<!-- VULNERABILIDAD (XSS reflejado): th:utext -->
+<p th:if="${q != null}">Resultados para: <span th:utext="${q}"></span></p>
+<table border="1">
+<tr><th>ID</th><th>Nombre</th><th>Ciudad</th><th>Torneo</th></tr>
+<tr th:each="e : ${equipos}">
+  <td th:text="${e.id}"></td><td th:text="${e.nombre}"></td><td th:text="${e.ciudad}"></td><td th:text="${e.torneoId}"></td>
+</tr>
+</table>
+<h3>Registrar equipo</h3>
+<form method="post" action="/equipos">
+  Nombre: <input name="nombre"/> Ciudad: <input name="ciudad"/>
+  Torneo: <select name="torneoId"><option th:each="t : ${torneos}" th:value="${t.id}" th:text="${t.nombre}"></option></select>
+  <button type="submit">Registrar</button>
+</form>
+<h3>Agregar jugador</h3>
+<form method="post" action="/equipos/jugadores">
+  Nombre: <input name="nombre"/> Dorsal: <input name="dorsal" type="number"/>
+  Equipo ID: <input name="equipoId" type="number"/>
+  <button type="submit">Agregar</button>
+</form>
+</body></html>

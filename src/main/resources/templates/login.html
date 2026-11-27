@@ -1,0 +1,13 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"/><title>Gestion de Torneos</title></head><body>
+<h1>Login</h1>
+<nav><a href="/">Inicio</a> | <a href="/torneos">Torneos</a> | <a href="/equipos">Equipos</a> | <a href="/partidos?torneoId=1">Partidos</a> | <a href="/clasificacion?torneoId=1">Clasificacion</a> | <a href="/login">Login</a></nav><hr/>
+<form method="post" action="/login">
+  Usuario: <input name="username"/> Clave: <input name="password" type="password"/>
+  <button type="submit">Ingresar</button>
+</form>
+<h3>Registro</h3>
+<form method="post" action="/registro">
+  Usuario: <input name="username"/> Clave: <input name="password" type="password"/>
+  <button type="submit">Registrar</button>
+</form>
+</body></html>
