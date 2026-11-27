@@ -32,6 +32,15 @@ mvn clean install        # ciclo completo
 ```
 El modelo de construccion es `pom.xml` (info del proyecto, compilador Java 17, dependencias, plugins).
 
+## Jenkins — Pipeline CI
+
+El `Jenkinsfile` compila el proyecto, ejecuta las pruebas con `mvn clean verify`, publica los resultados JUnit y archiva `target/torneos.jar`.
+
+1. En **Manage Jenkins → Tools**, configura un JDK con el nombre `JDK17` y Java 17, y una instalacion Maven con el nombre `Maven3` (Maven 3.9 o posterior).
+2. Crea un job **Pipeline** y selecciona **Pipeline script from SCM**.
+3. Selecciona **Git**, usa `https://github.com/bitskoch/gestor-de-torneos.git`, configura la rama `development` y deja `Jenkinsfile` como *Script Path*.
+4. Guarda y selecciona **Build Now**. El servicio de Jenkins debe poder acceder al JDK y Maven configurados.
+
 ## Ejecutar
 ```powershell
 java -jar .\target\torneos.jar --server.port=8083
