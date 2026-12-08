@@ -38,7 +38,7 @@ public class EquipoService {
         return jdbc.query(SELECT_EQUIPOS + " WHERE nombre LIKE ?", EQUIPO_MAPPER, "%" + q + "%");
     }
 
-        public void validarDatos(String nombre, String ciudad) {
+    public void validarDatos(String nombre, String ciudad) {
         validarNombre(nombre);
         validarCiudad(ciudad);
     }

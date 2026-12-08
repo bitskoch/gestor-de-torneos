@@ -4,6 +4,8 @@ import com.torneos.partido.FixtureService;
 import com.torneos.partido.Partido;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,22 +32,15 @@ public class ClasificacionService {
         return construirTabla(fixtureService.listarPartidos(torneoId), nombres);
     }
 
-    public List<FilaPosicion> construirTabla(List<Partido> partidos, Map<Integer, String> nombres) {
-        Map<Integer, FilaPosicion> tabla = new HashMap<>();
+        public List<FilaPosicion> construirTabla(List<Partido> partidos, Map<Integer, String> nombres) {
+        Map<Integer, FilaPosicion> tabla = new LinkedHashMap<>();
+        nombres.forEach((id, nombre) -> tabla.put(id, new FilaPosicion(nombre)));
         for (Partido p : partidos) {
             if (p.getGolesLocal() == null || p.getGolesVisitante() == null) {
                 continue;
             }
-            FilaPosicion local = tabla.get(p.getLocalId());
-            if (local == null) {
-                local = new FilaPosicion(nombres.get(p.getLocalId()));
-                tabla.put(p.getLocalId(), local);
-            }
-            FilaPosicion visita = tabla.get(p.getVisitanteId());
-            if (visita == null) {
-                visita = new FilaPosicion(nombres.get(p.getVisitanteId()));
-                tabla.put(p.getVisitanteId(), visita);
-            }
+            FilaPosicion local = tabla.computeIfAbsent(p.getLocalId(), id -> new FilaPosicion(nombres.get(id)));
+            FilaPosicion visita = tabla.computeIfAbsent(p.getVisitanteId(), id -> new FilaPosicion(nombres.get(id)));
             int gl = p.getGolesLocal();
             int gv = p.getGolesVisitante();
             local.setPj(local.getPj() + 1);
@@ -70,12 +65,9 @@ public class ClasificacionService {
             }
         }
         List<FilaPosicion> lista = new ArrayList<>(tabla.values());
-        lista.sort((a, b) -> {
-            if (b.getPuntos() != a.getPuntos()) {
-                return b.getPuntos() - a.getPuntos();
-            }
-            return b.getDiferencia() - a.getDiferencia();
-        });
+        lista.sort(Comparator.comparingInt(FilaPosicion::getPuntos).reversed()
+                .thenComparing(Comparator.comparingInt(FilaPosicion::getDiferencia).reversed())
+                .thenComparing(FilaPosicion::getEquipo, Comparator.nullsLast(Comparator.naturalOrder())));
         return lista;
     }
 }
