@@ -38,7 +38,12 @@ public class EquipoService {
         return jdbc.query(SELECT_EQUIPOS + " WHERE nombre LIKE ?", EQUIPO_MAPPER, "%" + q + "%");
     }
 
-    public void validarDatos(String nombre, String ciudad) {
+        public void validarDatos(String nombre, String ciudad) {
+        validarNombre(nombre);
+        validarCiudad(ciudad);
+    }
+
+    private void validarNombre(String nombre) {
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new IllegalArgumentException("El nombre del equipo es obligatorio");
         }
@@ -51,6 +56,9 @@ public class EquipoService {
         if (!NOMBRE_VALIDO.matcher(nombre).matches()) {
             throw new IllegalArgumentException("El nombre solo admite letras, numeros y espacios");
         }
+    }
+
+    private void validarCiudad(String ciudad) {
         if (ciudad == null || ciudad.trim().isEmpty()) {
             throw new IllegalArgumentException("La ciudad es obligatoria");
         }
