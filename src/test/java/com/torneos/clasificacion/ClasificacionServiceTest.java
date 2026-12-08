@@ -48,5 +48,4 @@ class ClasificacionServiceTest {
         assertEquals("Cienciano", tabla.get(1).getEquipo());
         assertEquals("Melgar", tabla.get(2).getEquipo());
     }
-
 }
