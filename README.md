@@ -33,7 +33,7 @@ cd gestor-de-torneos
 mvn spring-boot:run
 ```
 
-Si ya clonaste el repositorio, abre su carpeta, ejecuta `git switch pre-development` y luego `mvn spring-boot:run`.
+Abra su carpeta, ejecuta `git switch pre-development` y luego `mvn spring-boot:run`.
 
 ## Probar la aplicación
 
@@ -70,7 +70,7 @@ src/main/resources  -> application.properties, schema.sql, data.sql, templates/
 src/test/java       -> pruebas unitarias (misma estructura de paquetes)
 ```
 
-## Practica 3 — Construccion automatica (Maven)
+## Construccion automatica (Maven)
 ```powershell
 mvn clean compile        # compila
 mvn test                 # ejecuta pruebas + reporte JaCoCo (target\site\jacoco\index.html)
@@ -79,7 +79,7 @@ mvn clean install        # ciclo completo
 ```
 El modelo de construccion es `pom.xml` (info del proyecto, compilador Java 17, dependencias, plugins).
 
-## Jenkins — Pipeline CI
+## Jenkins
 
 El `Jenkinsfile` compila el proyecto, ejecuta las pruebas con `mvn clean verify`, publica los resultados JUnit y archiva `target/torneos.jar`.
 
@@ -88,21 +88,14 @@ El `Jenkinsfile` compila el proyecto, ejecuta las pruebas con `mvn clean verify`
 3. Selecciona **Git**, usa `https://github.com/bitskoch/gestor-de-torneos.git`, configura la rama `development` y deja `Jenkinsfile` como *Script Path*.
 4. Guarda y selecciona **Build Now**. El servicio de Jenkins debe poder acceder al JDK y Maven configurados.
 
-## Practica 6 — ZAP
+## ZAP
 Con la app corriendo en el puerto 8083: ZAP → Quick Start → Automated Scan → `http://localhost:8083` → Attack → Informe → Generar informe.
 
 
-## Practica 7 — SonarQube
+## SonarQube
 ```powershell
 # 1) levantar SonarQube (http://localhost:9000, admin/admin) y crear el proyecto "torneos" + token
 mvn clean test
-sonar-scanner -Dsonar.token=TU_TOKEN        # usa sonar-project.properties
+sonar-scanner -Dsonar.token=token        # usa sonar-project.properties
 ```
-Guardar el reporte antes y depues de refactorizar
 
-## Flujo de Git
-
-- `master` contiene las versiones estables y `development` es la rama de integración del equipo.
-- `pre-development` permite probar la integración de cambios antes de incorporarlos a `development`.
-- Cada persona trabaja en una rama `feature/<modulo>-<tema>` y abre un pull request hacia `development`.
-- Los commits pueden referenciar el issue correspondiente, por ejemplo `Extraer método de validación. Fix #12`.
