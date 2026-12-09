@@ -6,12 +6,17 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 @Service
 public class ClasificacionService {
+
+    private static final int PUNTOS_VICTORIA = 3;
+    private static final int PUNTOS_EMPATE = 1;
 
     private final JdbcTemplate jdbc;
     private final FixtureService fixtureService;
@@ -31,21 +36,14 @@ public class ClasificacionService {
     }
 
     public List<FilaPosicion> construirTabla(List<Partido> partidos, Map<Integer, String> nombres) {
-        Map<Integer, FilaPosicion> tabla = new HashMap<>();
+        Map<Integer, FilaPosicion> tabla = new LinkedHashMap<>();
+        nombres.forEach((id, nombre) -> tabla.put(id, new FilaPosicion(nombre)));
         for (Partido p : partidos) {
             if (p.getGolesLocal() == null || p.getGolesVisitante() == null) {
                 continue;
             }
-            FilaPosicion local = tabla.get(p.getLocalId());
-            if (local == null) {
-                local = new FilaPosicion(nombres.get(p.getLocalId()));
-                tabla.put(p.getLocalId(), local);
-            }
-            FilaPosicion visita = tabla.get(p.getVisitanteId());
-            if (visita == null) {
-                visita = new FilaPosicion(nombres.get(p.getVisitanteId()));
-                tabla.put(p.getVisitanteId(), visita);
-            }
+            FilaPosicion local = tabla.computeIfAbsent(p.getLocalId(), id -> new FilaPosicion(nombres.get(id)));
+            FilaPosicion visita = tabla.computeIfAbsent(p.getVisitanteId(), id -> new FilaPosicion(nombres.get(id)));
             int gl = p.getGolesLocal();
             int gv = p.getGolesVisitante();
             local.setPj(local.getPj() + 1);
@@ -56,26 +54,23 @@ public class ClasificacionService {
             visita.setGc(visita.getGc() + gl);
             if (gl > gv) {
                 local.setPg(local.getPg() + 1);
-                local.setPuntos(local.getPuntos() + 3);
+                local.setPuntos(local.getPuntos() + PUNTOS_VICTORIA);
                 visita.setPp(visita.getPp() + 1);
             } else if (gl < gv) {
                 visita.setPg(visita.getPg() + 1);
-                visita.setPuntos(visita.getPuntos() + 3);
+                visita.setPuntos(visita.getPuntos() + PUNTOS_VICTORIA);
                 local.setPp(local.getPp() + 1);
             } else {
                 local.setPe(local.getPe() + 1);
-                local.setPuntos(local.getPuntos() + 1);
+                local.setPuntos(local.getPuntos() + PUNTOS_EMPATE);
                 visita.setPe(visita.getPe() + 1);
-                visita.setPuntos(visita.getPuntos() + 1);
+                visita.setPuntos(visita.getPuntos() + PUNTOS_EMPATE);
             }
         }
         List<FilaPosicion> lista = new ArrayList<>(tabla.values());
-        lista.sort((a, b) -> {
-            if (b.getPuntos() != a.getPuntos()) {
-                return b.getPuntos() - a.getPuntos();
-            }
-            return b.getDiferencia() - a.getDiferencia();
-        });
+        lista.sort(Comparator.comparingInt(FilaPosicion::getPuntos).reversed()
+                .thenComparing(Comparator.comparingInt(FilaPosicion::getDiferencia).reversed())
+                .thenComparing(FilaPosicion::getEquipo, Comparator.nullsLast(Comparator.naturalOrder())));
         return lista;
     }
 }

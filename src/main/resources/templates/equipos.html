@@ -2,8 +2,7 @@
 <h1>Equipos</h1>
 <nav><a href="/">Inicio</a> | <a href="/torneos">Torneos</a> | <a href="/equipos">Equipos</a> | <a href="/partidos?torneoId=1">Partidos</a> | <a href="/clasificacion?torneoId=1">Clasificacion</a> | <a href="/login">Login</a></nav><hr/>
 <form method="get" action="/equipos/buscar">Buscar: <input name="q"/> <button type="submit">Buscar</button></form>
-<!-- VULNERABILIDAD (XSS reflejado): th:utext -->
-<p th:if="${q != null}">Resultados para: <span th:utext="${q}"></span></p>
+<p th:if="${q != null}">Resultados para: <span th:text="${q}"></span></p>
 <table border="1">
 <tr><th>ID</th><th>Nombre</th><th>Ciudad</th><th>Torneo</th></tr>
 <tr th:each="e : ${equipos}">

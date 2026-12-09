@@ -30,7 +30,6 @@ public class FixtureService {
                 }, torneoId);
     }
 
-    // SMELL: metodo largo con varias responsabilidades y codigo duplicado
     public int generarFixture(int torneoId) {
         String tipo = jdbc.queryForObject("SELECT tipo FROM torneo WHERE id = ?", String.class, torneoId);
         String estado = jdbc.queryForObject("SELECT estado FROM torneo WHERE id = ?", String.class, torneoId);
@@ -42,32 +41,42 @@ public class FixtureService {
             throw new IllegalStateException("Se necesitan al menos 2 equipos");
         }
         jdbc.update("DELETE FROM partido WHERE torneo_id = ?", torneoId);
-        int total = 0;
         if (tipo.equals("LIGA")) {
-            int jornada = 1;
-            for (int i = 0; i < ids.size(); i++) {
-                for (int j = i + 1; j < ids.size(); j++) {
-                    jdbc.update("INSERT INTO partido (torneo_id, local_id, visitante_id, jornada) VALUES (?, ?, ?, ?)",
-                            torneoId, ids.get(i), ids.get(j), jornada);
-                    total++;
-                    if (total % 2 == 0) {
-                        jornada++;
-                    }
-                    System.out.println("Partido creado " + ids.get(i) + " vs " + ids.get(j));
-                }
-            }
-        } else if (tipo.equals("ELIMINATORIA")) {
-            if (ids.size() % 2 != 0) {
-                throw new IllegalStateException("La eliminatoria requiere cantidad par de equipos");
-            }
-            for (int i = 0; i < ids.size(); i += 2) {
+            return generarLiga(torneoId, ids);
+        }
+        if (tipo.equals("ELIMINATORIA")) {
+            return generarEliminatoria(torneoId, ids);
+        }
+        throw new UnsupportedOperationException("Formato no soportado: " + tipo);
+    }
+
+    private int generarLiga(int torneoId, List<Integer> ids) {
+        int total = 0;
+        int jornada = 1;
+        for (int i = 0; i < ids.size(); i++) {
+            for (int j = i + 1; j < ids.size(); j++) {
                 jdbc.update("INSERT INTO partido (torneo_id, local_id, visitante_id, jornada) VALUES (?, ?, ?, ?)",
-                        torneoId, ids.get(i), ids.get(i + 1), 1);
+                        torneoId, ids.get(i), ids.get(j), jornada);
                 total++;
-                System.out.println("Partido creado " + ids.get(i) + " vs " + ids.get(i + 1));
+                if (total % 2 == 0) {
+                    jornada++;
+                }
+                System.out.println("Partido creado " + ids.get(i) + " vs " + ids.get(j));
             }
-        } else {
-            throw new UnsupportedOperationException("Formato no soportado: " + tipo);
+        }
+        return total;
+    }
+
+    private int generarEliminatoria(int torneoId, List<Integer> ids) {
+        if (ids.size() % 2 != 0) {
+            throw new IllegalStateException("La eliminatoria requiere cantidad par de equipos");
+        }
+        int total = 0;
+        for (int i = 0; i < ids.size(); i += 2) {
+            jdbc.update("INSERT INTO partido (torneo_id, local_id, visitante_id, jornada) VALUES (?, ?, ?, ?)",
+                    torneoId, ids.get(i), ids.get(i + 1), 1);
+            total++;
+            System.out.println("Partido creado " + ids.get(i) + " vs " + ids.get(i + 1));
         }
         return total;
     }
