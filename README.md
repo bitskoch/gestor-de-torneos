@@ -1,14 +1,61 @@
-# Gestion de Torneos — Ingenieria de Software II
+# Gestor de Torneos
 
+Aplicación web del curso de Ingeniería de Software II para organizar torneos deportivos. Permite crear torneos de liga o eliminatoria, inscribir equipos y jugadores, generar el calendario de partidos, registrar resultados y consultar la tabla de posiciones.
 
-Stack: Java 17 · Spring Boot 3.2 · Maven · Thymeleaf · H2 (en memoria) · JUnit 5 · JaCoCo.
-
-Los comandos de esta guía están escritos para PowerShell en Windows. Ejecútalos desde la carpeta raíz del proyecto.
+El proyecto usa Java 17, Spring Boot 3.2, Thymeleaf y Maven. Al arrancar, crea una base H2 en memoria y carga datos de demostración. Los cambios en la base se pierden al detener la aplicación.
 
 ## Requisitos
-- JDK 17 y Maven 3.9+ (`java -version`, `mvn -version`)
-- Git
-- (P6) OWASP ZAP · (P7) SonarQube 9.9.7 LTS + SonarScanner + SonarLint en el IDE
+
+- JDK 17, Maven 3.9 o posterior y Git disponibles en el `PATH`.
+- Si Maven no encuentra el JDK, configura `JAVA_HOME` con la ruta de instalación. `mvn -version` muestra qué versión de Java está usando Maven.
+
+## Ejecutar en Windows
+
+Abre PowerShell y ejecuta:
+
+```powershell
+java -version
+mvn -version
+git clone --branch pre-development https://github.com/bitskoch/gestor-de-torneos.git
+Set-Location gestor-de-torneos
+mvn spring-boot:run
+```
+
+## Ejecutar en Linux
+
+Abre una terminal y ejecuta:
+
+```bash
+java -version
+mvn -version
+git clone --branch pre-development https://github.com/bitskoch/gestor-de-torneos.git
+cd gestor-de-torneos
+mvn spring-boot:run
+```
+
+Abra su carpeta, ejecuta `git switch pre-development` y luego `mvn spring-boot:run`.
+
+## Probar la aplicación
+
+Abre [Gestor de Torneos](http://localhost:8083). En **Torneos**, cambia **Copa Verano** a `EN_CURSO`. En **Partidos**, genera el fixture y registra un resultado. Luego consulta **Clasificación**.
+
+| Usuario de prueba | Contraseña |
+| --- | --- |
+| `admin` | `admin123` |
+| `jose` | `1234` |
+
+Para consultar los datos en la [consola H2](http://localhost:8083/h2-console), usa la URL JDBC `jdbc:h2:mem:torneosdb;DB_CLOSE_DELAY=-1`, el usuario `sa` y la contraseña `sa123`. Detén la aplicación con **Ctrl+C**.
+
+## Ejecutar el JAR
+
+Desde la raíz del proyecto, estos comandos funcionan tanto en PowerShell como en Linux:
+
+```bash
+mvn clean package
+java -jar target/torneos.jar
+```
+
+Si el puerto 8083 está ocupado, inicia el JAR con `java -jar target/torneos.jar --server.port=8084` y abre [localhost:8084](http://localhost:8084).
 
 ## Estructura
 ```
@@ -23,7 +70,7 @@ src/main/resources  -> application.properties, schema.sql, data.sql, templates/
 src/test/java       -> pruebas unitarias (misma estructura de paquetes)
 ```
 
-## Practica 3 — Construccion automatica (Maven)
+## Construccion automatica (Maven)
 ```powershell
 mvn clean compile        # compila
 mvn test                 # ejecuta pruebas + reporte JaCoCo (target\site\jacoco\index.html)
@@ -32,7 +79,7 @@ mvn clean install        # ciclo completo
 ```
 El modelo de construccion es `pom.xml` (info del proyecto, compilador Java 17, dependencias, plugins).
 
-## Jenkins — Pipeline CI
+## Jenkins
 
 El `Jenkinsfile` compila el proyecto, ejecuta las pruebas con `mvn clean verify`, publica los resultados JUnit y archiva `target/torneos.jar`.
 
@@ -41,41 +88,14 @@ El `Jenkinsfile` compila el proyecto, ejecuta las pruebas con `mvn clean verify`
 3. Selecciona **Git**, usa `https://github.com/bitskoch/gestor-de-torneos.git`, configura la rama `development` y deja `Jenkinsfile` como *Script Path*.
 4. Guarda y selecciona **Build Now**. El servicio de Jenkins debe poder acceder al JDK y Maven configurados.
 
-## Ejecutar
-```powershell
-java -jar .\target\torneos.jar --server.port=8083
-```
-App: http://localhost:8083 · Consola H2: http://localhost:8083/h2-console (jdbc:h2:mem:torneosdb, sa / sa123)
-
-Flujo de demo: Torneos → cambiar "Copa Verano" a EN_CURSO → Partidos → Generar fixture → registrar resultados → Clasificacion.
-Usuarios de prueba: `admin/admin123`, `jose/1234`.
-
-## Practica 6 — ZAP
+## ZAP
 Con la app corriendo en el puerto 8083: ZAP → Quick Start → Automated Scan → `http://localhost:8083` → Attack → Informe → Generar informe.
 
 
-## Practica 7 — SonarQube
+## SonarQube
 ```powershell
 # 1) levantar SonarQube (http://localhost:9000, admin/admin) y crear el proyecto "torneos" + token
 mvn clean test
-sonar-scanner -Dsonar.token=TU_TOKEN        # usa sonar-project.properties
+sonar-scanner -Dsonar.token=token        # usa sonar-project.properties
 ```
-Guardar el reporte antes y depues de refactorizar
 
-## Flujo de Git
-- `master`: solo versiones estables. `development`: integracion del equipo.
-- Cada persona trabaja en `feature/<modulo>-<tema>` y abre Pull Request hacia `development`.
-- Commits descriptivos referenciando el issue: `Extraer metodo de validacion. Fix #12`.
-
-```powershell
-# Ejecutar una sola vez para este repositorio
-git init
-git add .
-git commit -m "Proyecto base: gestion de torneos"
-git branch -M master
-$repoUrl = "https://github.com/bitskoch/gestor-de-torneos.git"
-git remote add origin $repoUrl
-git push -u origin master
-git switch -c development
-git push -u origin development
-```
