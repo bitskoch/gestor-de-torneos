@@ -1,0 +1,282 @@
+{
+  "info": {
+    "_postman_id": "a7c3e1b2-4d58-4f90-9c11-torneos2026",
+    "name": "Gestion de Torneos",
+    "description": "Coleccion del sistema de gestion de torneos (Spring Boot + Thymeleaf, puerto 8083).\n\nLas respuestas son paginas HTML, no JSON. Hay que tener la app corriendo:\n`java -jar .\\target\\torneos.jar --server.port=8083`\n\nDatos de prueba: torneo 1 = Copa Verano (LIGA), equipos 1-4, usuarios admin/admin123 y jose/1234.\n\nFlujo de demo: listar torneos -> pasar Copa Verano a EN_CURSO -> generar fixture -> registrar resultado -> ver clasificacion.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8083" },
+    { "key": "torneoId", "value": "1" },
+    { "key": "equipoId", "value": "1" },
+    { "key": "partidoId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Inicio",
+      "item": [
+        {
+          "name": "Pagina de inicio",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/",
+            "description": "Menu principal con enlaces a torneos, equipos, partidos, clasificacion y login."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Torneos",
+      "item": [
+        {
+          "name": "Listar torneos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/torneos",
+            "description": "Lista los torneos. Copa Verano queda con id 1."
+          }
+        },
+        {
+          "name": "Crear torneo",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "nombre", "value": "Copa Invierno", "type": "text" },
+                { "key": "tipo", "value": "LIGA", "type": "text", "description": "LIGA, ELIMINATORIA o GRUPOS" },
+                { "key": "maxEquipos", "value": "8", "type": "text", "description": "Entre 2 y 64" }
+              ]
+            },
+            "url": "{{baseUrl}}/torneos",
+            "description": "Crea el torneo en estado INSCRIPCION y redirige a /torneos."
+          }
+        },
+        {
+          "name": "Cambiar estado a EN_CURSO",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "id", "value": "{{torneoId}}", "type": "text" },
+                { "key": "estado", "value": "EN_CURSO", "type": "text", "description": "INSCRIPCION -> EN_CURSO -> FINALIZADO" }
+              ]
+            },
+            "url": "{{baseUrl}}/torneos/estado",
+            "description": "Pasa Copa Verano de INSCRIPCION a EN_CURSO. Hace falta antes de generar el fixture."
+          }
+        },
+        {
+          "name": "Resumen del torneo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/torneos/resumen?id={{torneoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["torneos", "resumen"],
+              "query": [{ "key": "id", "value": "{{torneoId}}" }]
+            },
+            "description": "Texto con nombre, tipo, estado, equipos inscritos y partidos esperados."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Equipos",
+      "item": [
+        {
+          "name": "Listar equipos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/equipos"
+          }
+        },
+        {
+          "name": "Buscar equipo por nombre",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/equipos/buscar?q=Alianza",
+              "host": ["{{baseUrl}}"],
+              "path": ["equipos", "buscar"],
+              "query": [{ "key": "q", "value": "Alianza" }]
+            }
+          }
+        },
+        {
+          "name": "Registrar equipo",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "nombre", "value": "Sporting Cristal", "type": "text" },
+                { "key": "ciudad", "value": "Lima", "type": "text" },
+                { "key": "torneoId", "value": "{{torneoId}}", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/equipos",
+            "description": "Solo si el torneo esta en INSCRIPCION, hay cupo y el nombre no se repite."
+          }
+        },
+        {
+          "name": "Agregar jugador",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "nombre", "value": "Pedro Gomez", "type": "text" },
+                { "key": "dorsal", "value": "9", "type": "text", "description": "Entre 1 y 99, unico en el equipo" },
+                { "key": "equipoId", "value": "{{equipoId}}", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/equipos/jugadores",
+            "description": "Maximo 25 jugadores por equipo."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Partidos",
+      "item": [
+        {
+          "name": "Listar partidos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/partidos?torneoId={{torneoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["partidos"],
+              "query": [{ "key": "torneoId", "value": "{{torneoId}}" }]
+            }
+          }
+        },
+        {
+          "name": "Generar fixture",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "torneoId", "value": "{{torneoId}}", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/partidos/generar",
+            "description": "El torneo debe estar EN_CURSO y tener al menos 2 equipos. LIGA arma todos contra todos. ELIMINATORIA exige cantidad par."
+          }
+        },
+        {
+          "name": "Registrar resultado",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "partidoId", "value": "{{partidoId}}", "type": "text" },
+                { "key": "torneoId", "value": "{{torneoId}}", "type": "text" },
+                { "key": "golesLocal", "value": "2", "type": "text" },
+                { "key": "golesVisitante", "value": "1", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/partidos/resultado",
+            "description": "Goles entre 0 y 30."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Clasificacion",
+      "item": [
+        {
+          "name": "Ver tabla",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clasificacion?torneoId={{torneoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["clasificacion"],
+              "query": [{ "key": "torneoId", "value": "{{torneoId}}" }]
+            },
+            "description": "Tabla con puntos (3 victoria, 1 empate), ordenada por puntos y diferencia de gol."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Usuarios",
+      "item": [
+        {
+          "name": "Formulario de login",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/login"
+          }
+        },
+        {
+          "name": "Iniciar sesion",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "username", "value": "admin", "type": "text" },
+                { "key": "password", "value": "admin123", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/login",
+            "description": "Usuarios de prueba: admin/admin123 y jose/1234. No crea sesion."
+          }
+        },
+        {
+          "name": "Registrar usuario",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "username", "value": "daysi", "type": "text" },
+                { "key": "password", "value": "1234", "type": "text" },
+                { "key": "rol", "value": "ORGANIZADOR", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/registro"
+          }
+        }
+      ]
+    }
+  ]
+}
