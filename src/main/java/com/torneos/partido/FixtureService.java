@@ -55,8 +55,7 @@ public class FixtureService {
         int jornada = 1;
         for (int i = 0; i < ids.size(); i++) {
             for (int j = i + 1; j < ids.size(); j++) {
-                jdbc.update("INSERT INTO partido (torneo_id, local_id, visitante_id, jornada) VALUES (?, ?, ?, ?)",
-                        torneoId, ids.get(i), ids.get(j), jornada);
+                insertarPartido(torneoId, ids.get(i), ids.get(j), jornada);
                 total++;
                 if (total % 2 == 0) {
                     jornada++;
@@ -73,12 +72,16 @@ public class FixtureService {
         }
         int total = 0;
         for (int i = 0; i < ids.size(); i += 2) {
-            jdbc.update("INSERT INTO partido (torneo_id, local_id, visitante_id, jornada) VALUES (?, ?, ?, ?)",
-                    torneoId, ids.get(i), ids.get(i + 1), 1);
+            insertarPartido(torneoId, ids.get(i), ids.get(i + 1), 1);
             total++;
             System.out.println("Partido creado " + ids.get(i) + " vs " + ids.get(i + 1));
         }
         return total;
+    }
+
+    private void insertarPartido(int torneoId, int localId, int visitanteId, int jornada) {
+        jdbc.update("INSERT INTO partido (torneo_id, local_id, visitante_id, jornada) VALUES (?, ?, ?, ?)",
+                torneoId, localId, visitanteId, jornada);
     }
 
     public void registrarResultado(int partidoId, int golesLocal, int golesVisitante) {
