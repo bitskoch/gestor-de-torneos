@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -40,7 +41,11 @@ public class EquipoService {
     }
 
     public List<Equipo> buscarPorNombre(String q) {
-        return jdbc.query(SELECT_EQUIPOS + " WHERE nombre LIKE ?", EQUIPO_MAPPER, "%" + q + "%");
+        return jdbc.query(SELECT_EQUIPOS + " WHERE LOWER(nombre) LIKE LOWER(?)", EQUIPO_MAPPER, "%" + q + "%");
+    }
+
+    public Optional<Equipo> buscarPorId(int id) {
+        return jdbc.query(SELECT_EQUIPOS + " WHERE id = ?", EQUIPO_MAPPER, id).stream().findFirst();
     }
 
     public Map<Integer, List<Jugador>> jugadoresPorEquipo(List<Equipo> equipos) {
