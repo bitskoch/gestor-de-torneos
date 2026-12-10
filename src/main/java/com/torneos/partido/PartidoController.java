@@ -31,7 +31,7 @@ public class PartidoController {
     @PostMapping("/partidos/resultado")
     public String resultado(@RequestParam int partidoId, @RequestParam int torneoId,
                             @RequestParam int golesLocal, @RequestParam int golesVisitante) {
-        fixtureService.registrarResultado(partidoId, golesLocal, golesVisitante);
+        fixtureService.registrarResultado(torneoId, partidoId, golesLocal, golesVisitante);
         return "redirect:/partidos?torneoId=" + torneoId;
     }
 }

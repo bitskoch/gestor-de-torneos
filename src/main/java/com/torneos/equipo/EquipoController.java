@@ -7,6 +7,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.List;
+
 @Controller
 public class EquipoController {
 
@@ -20,16 +22,19 @@ public class EquipoController {
 
     @GetMapping("/equipos")
     public String listar(Model model) {
-        model.addAttribute("equipos", equipoService.listar());
-        model.addAttribute("torneos", torneoService.listar());
-        return "equipos";
+        return mostrarEquipos(equipoService.listar(), model);
     }
 
     @GetMapping("/equipos/buscar")
     public String buscar(@RequestParam String q, Model model) {
-        model.addAttribute("equipos", equipoService.buscarPorNombre(q));
-        model.addAttribute("torneos", torneoService.listar());
         model.addAttribute("q", q);
+        return mostrarEquipos(equipoService.buscarPorNombre(q), model);
+    }
+
+    private String mostrarEquipos(List<Equipo> equipos, Model model) {
+        model.addAttribute("equipos", equipos);
+        model.addAttribute("jugadoresPorEquipo", equipoService.jugadoresPorEquipo(equipos));
+        model.addAttribute("torneos", torneoService.listar());
         return "equipos";
     }
 

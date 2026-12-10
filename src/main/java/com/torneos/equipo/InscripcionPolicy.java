@@ -1,5 +1,6 @@
 package com.torneos.equipo;
 
+import com.torneos.torneo.Torneo;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
@@ -22,7 +23,7 @@ public class InscripcionPolicy {
         if (!ESTADO_INSCRIPCION.equals(torneo.estado())) {
             throw new IllegalStateException("El torneo no esta en etapa de inscripcion");
         }
-        if (contarInscritos(torneoId) >= torneo.maxEquipos()) {
+        if (contarInscritos(torneoId) >= Math.min(torneo.maxEquipos(), Torneo.MAX_EQUIPOS)) {
             throw new IllegalStateException("El torneo alcanzo el maximo de equipos");
         }
         if (existeNombre(torneoId, nombre)) {
@@ -31,7 +32,7 @@ public class InscripcionPolicy {
     }
 
     private DatosTorneo obtenerTorneo(int torneoId) {
-        return jdbc.queryForObject("SELECT max_equipos, estado FROM torneo WHERE id = ?",
+        return jdbc.queryForObject("SELECT max_equipos, estado FROM torneo WHERE id = ? FOR UPDATE",
                 (rs, i) -> new DatosTorneo(rs.getInt("max_equipos"), rs.getString("estado")), torneoId);
     }
 

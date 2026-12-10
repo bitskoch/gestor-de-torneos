@@ -1,4 +1,4 @@
-<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"/><title>Gestion de Torneos</title></head><body>
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"><head><meta charset="UTF-8"/><title>Gestion de Torneos</title></head><body>
 <h1>Torneos</h1>
 <nav><a href="/">Inicio</a> | <a href="/torneos">Torneos</a> | <a href="/equipos">Equipos</a> | <a href="/partidos?torneoId=1">Partidos</a> | <a href="/clasificacion?torneoId=1">Clasificacion</a> | <a href="/login">Login</a></nav><hr/>
 <table border="1">
@@ -10,19 +10,25 @@
     <a th:href="@{/torneos/resumen(id=${t.id})}">Resumen</a> |
     <a th:href="@{/partidos(torneoId=${t.id})}">Partidos</a> |
     <a th:href="@{/clasificacion(torneoId=${t.id})}">Tabla</a>
-    <form method="post" action="/torneos/estado" style="display:inline">
+    <form sec:authorize="hasAnyRole('ORGANIZADOR', 'ADMIN')"
+          th:if="${t.estado == 'INSCRIPCION' or (t.estado == 'EN_CURSO' and t.tipo != 'LIGA')}"
+          method="post" th:action="@{/torneos/estado}" style="display:inline">
       <input type="hidden" name="id" th:value="${t.id}"/>
-      <select name="estado"><option>EN_CURSO</option><option>FINALIZADO</option></select>
+      <select name="estado">
+        <option th:if="${t.estado == 'INSCRIPCION'}">EN_CURSO</option>
+        <option th:if="${t.estado == 'EN_CURSO' and t.tipo != 'LIGA'}">FINALIZADO</option>
+      </select>
       <button type="submit">Cambiar estado</button>
     </form>
   </td>
 </tr>
 </table>
 <h3>Nuevo torneo</h3>
-<form method="post" action="/torneos">
+<p>Inicie sesion para crear un nuevo torneo.</p>
+<form sec:authorize="hasAnyRole('ORGANIZADOR', 'ADMIN')" method="post" th:action="@{/torneos}">
   Nombre: <input name="nombre"/>
   Tipo: <select name="tipo"><option>LIGA</option><option>ELIMINATORIA</option><option>GRUPOS</option></select>
-  Max equipos: <input name="maxEquipos" type="number" value="8"/>
+  Máximo de equipos: <input name="maxEquipos" type="number" min="2" max="8" value="8" required/>
   <button type="submit">Crear</button>
 </form>
 </body></html>

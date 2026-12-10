@@ -1,40 +1,42 @@
 package com.torneos.usuario;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-
 @Service
-public class UsuarioService {
+public class UsuarioService implements UserDetailsService {
 
     private final JdbcTemplate jdbc;
+    private final PasswordEncoder passwordEncoder;
 
-    public UsuarioService(JdbcTemplate jdbc) {
+    public UsuarioService(JdbcTemplate jdbc, PasswordEncoder passwordEncoder) {
         this.jdbc = jdbc;
+        this.passwordEncoder = passwordEncoder;
     }
 
-    public void registrar(String username, String password, String rol) {
-        if (username == null || username.trim().isEmpty()) {
-            throw new IllegalArgumentException("El usuario es obligatorio");
-        }
-        if (password == null || password.length() < 4) {
-            throw new IllegalArgumentException("La clave debe tener al menos 4 caracteres");
-        }
-        // VULNERABILIDAD: password guardado en texto plano
-        jdbc.update("INSERT INTO usuario (username, password, rol) VALUES (?, ?, ?)", username, password, rol);
+    @Override
+    public UserDetails loadUserByUsername(String username) {
+        return jdbc.query("SELECT username, password, rol FROM usuario WHERE username = ?",
+                (rs, row) -> User.withUsername(rs.getString("username"))
+                        .password(rs.getString("password"))
+                        .roles(rs.getString("rol"))
+                        .build(), username)
+                .stream()
+                .findFirst()
+                .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
     }
 
-    public boolean login(String username, String password) {
-        // VULNERABILIDAD: credenciales hardcodeadas
-        if (username.equals("admin") && password.equals("admin123")) {
-            return true;
+    public void crearOrganizadorSiFalta(String username, String password) {
+        Integer registrados = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM usuario WHERE username = ?", Integer.class, username);
+        if (registrados == 0) {
+            jdbc.update("INSERT INTO usuario (username, password, rol) VALUES (?, ?, ?)",
+                    username, passwordEncoder.encode(password), "ORGANIZADOR");
         }
-        // VULNERABILIDAD (CWE-89): SQL concatenado
-        String sql = "SELECT id, username, password, rol FROM usuario WHERE username = '" + username
-                + "' AND password = '" + password + "'";
-        List<Usuario> encontrados = jdbc.query(sql,
-                (rs, i) -> new Usuario(rs.getInt("id"), rs.getString("username"), rs.getString("password"), rs.getString("rol")));
-        return !encontrados.isEmpty();
     }
 }

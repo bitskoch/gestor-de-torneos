@@ -33,8 +33,8 @@ public class TorneoService {
         if (!tipo.equals("LIGA") && !tipo.equals("ELIMINATORIA") && !tipo.equals("GRUPOS")) {
             throw new IllegalArgumentException("Tipo de torneo invalido");
         }
-        if (maxEquipos < 2 || maxEquipos > 64) {
-            throw new IllegalArgumentException("Cantidad de equipos fuera de rango (2-64)");
+        if (maxEquipos < 2 || maxEquipos > Torneo.MAX_EQUIPOS) {
+            throw new IllegalArgumentException("El cupo debe ser de 2 a " + Torneo.MAX_EQUIPOS + " equipos");
         }
         jdbc.update("INSERT INTO torneo (nombre, tipo, estado, max_equipos) VALUES (?, ?, 'INSCRIPCION', ?)",
                 nombre, tipo, maxEquipos);
@@ -52,6 +52,9 @@ public class TorneoService {
         } else {
             if (t.getEstado().equals("EN_CURSO")) {
                 if (nuevoEstado.equals("FINALIZADO")) {
+                    if ("LIGA".equals(t.getTipo())) {
+                        throw new IllegalStateException("La liguilla finaliza al registrar el resultado de la final");
+                    }
                     jdbc.update("UPDATE torneo SET estado = ? WHERE id = ?", nuevoEstado, id);
                 } else {
                     throw new IllegalStateException("Desde EN_CURSO solo se puede pasar a FINALIZADO");
@@ -85,7 +88,8 @@ public class TorneoService {
         r = r + "Tipo: " + t.getTipo() + " | ";
         r = r + "Estado: " + t.getEstado() + " | ";
         r = r + "Equipos inscritos: " + inscritos + "/" + t.getMaxEquipos() + " | ";
-        r = r + "Partidos esperados: " + calcularNumeroPartidos(t.getTipo(), inscritos);
+        String etiquetaPartidos = "LIGA".equals(t.getTipo()) ? "Partidos de liguilla: " : "Partidos esperados: ";
+        r = r + etiquetaPartidos + calcularNumeroPartidos(t.getTipo(), inscritos);
         return r;
     }
 }
