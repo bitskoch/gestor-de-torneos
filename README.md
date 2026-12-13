@@ -141,8 +141,11 @@ jmeter.bat -n -t qa/jmeter/consultar-torneos.jmx -l target/jmeter-torneos-local.
 
 Usa un archivo JTL nuevo por ejecución. La etapa **Rendimiento JMeter** requiere `jmeter.bat` en el PATH del agente Windows y la aplicación de prueba disponible en el puerto 8083 del agente. Jenkins archiva el JTL y el log y marca la etapa como fallida si faltan muestras o alguna solicitud falla.
 
-## ZAP
-Con la app corriendo en el puerto 8083: ZAP → Quick Start → Automated Scan → `http://localhost:8083` → Attack → Informe → Generar informe.
+## Seguridad con ZAP
+
+Con la aplicación de prueba en el puerto 8083, abre ZAP en modo seguro y visita la SPA y `/api/v1/torneos` mediante su navegador integrado. Espera a que termine la cola de análisis pasivo y genera el informe HTML para el sitio local desde **Report → Generate Report**.
+
+El [informe ZAP de la aplicación local](output/zap/gestor-torneos-zap.html) documenta las alertas observadas en cinco respuestas GET públicas.
 
 
 ## SonarQube
