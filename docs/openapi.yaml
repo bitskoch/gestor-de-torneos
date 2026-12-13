@@ -1,0 +1,489 @@
+openapi: 3.0.1
+info:
+  title: Gestor de Torneos - API REST
+  description: "API del monolito modular: torneos, equipos y jugadores, partidos y\
+    \ clasificación. Las operaciones de organizador requieren un token JWT obtenido\
+    \ en /api/v1/auth/login."
+  version: 1.0.0
+servers:
+- url: http://localhost:8083
+  description: Generated server url
+paths:
+  /api/v1/torneos:
+    get:
+      tags:
+      - Torneos
+      summary: Listar torneos (público)
+      operationId: listar
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TorneoResumen'
+    post:
+      tags:
+      - Torneos
+      summary: Crear un torneo (organizador)
+      operationId: crear
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoTorneo'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+      security:
+      - bearerAuth: []
+  /api/v1/torneos/{torneoId}/partidos/{partidoId}/resultado:
+    post:
+      tags:
+      - Partidos
+      summary: Registrar el marcador de un partido (organizador)
+      operationId: resultado
+      parameters:
+      - name: torneoId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: partidoId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Marcador'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+      security:
+      - bearerAuth: []
+  /api/v1/torneos/{torneoId}/partidos/generar:
+    post:
+      tags:
+      - Partidos
+      summary: Generar el fixture de un torneo en curso (organizador)
+      operationId: generar
+      parameters:
+      - name: torneoId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+      security:
+      - bearerAuth: []
+  /api/v1/torneos/{torneoId}/estado:
+    post:
+      tags:
+      - Torneos
+      summary: Cambiar el estado de un torneo (organizador)
+      operationId: cambiarEstado
+      parameters:
+      - name: torneoId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambioEstado'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+      security:
+      - bearerAuth: []
+  /api/v1/equipos:
+    get:
+      tags:
+      - Equipos y jugadores
+      summary: Listar equipos o buscar por nombre (público)
+      operationId: listar_2
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ""
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EquipoRespuesta'
+    post:
+      tags:
+      - Equipos y jugadores
+      summary: Inscribir un equipo en un torneo (público)
+      operationId: registrar
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoEquipo'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/EquipoRespuesta'
+  /api/v1/equipos/{equipoId}/jugadores:
+    get:
+      tags:
+      - Equipos y jugadores
+      summary: Consultar el plantel de un equipo (público)
+      operationId: jugadores
+      parameters:
+      - name: equipoId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Jugador'
+    post:
+      tags:
+      - Equipos y jugadores
+      summary: Agregar un jugador al plantel (público)
+      operationId: agregarJugador
+      parameters:
+      - name: equipoId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoJugador'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Jugador'
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Autenticación
+      summary: Iniciar sesión y obtener un token JWT sin estado
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credenciales'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/torneos/{torneoId}/resumen:
+    get:
+      tags:
+      - Torneos
+      summary: Resumen de un torneo (público)
+      operationId: resumen
+      parameters:
+      - name: torneoId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/torneos/{torneoId}/partidos:
+    get:
+      tags:
+      - Partidos
+      summary: Listar los partidos de un torneo (público)
+      operationId: listar_1
+      parameters:
+      - name: torneoId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Partido'
+  /api/v1/torneos/{torneoId}/clasificacion:
+    get:
+      tags:
+      - Clasificación
+      summary: Tabla de posiciones y fase final de un torneo (público)
+      operationId: ver
+      parameters:
+      - name: torneoId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ClasificacionRespuesta'
+components:
+  schemas:
+    NuevoTorneo:
+      type: object
+      properties:
+        nombre:
+          type: string
+        tipo:
+          type: string
+        maxEquipos:
+          type: integer
+          format: int32
+    Marcador:
+      type: object
+      properties:
+        golesLocal:
+          type: integer
+          format: int32
+        golesVisitante:
+          type: integer
+          format: int32
+    CambioEstado:
+      type: object
+      properties:
+        estado:
+          type: string
+    NuevoEquipo:
+      type: object
+      properties:
+        nombre:
+          type: string
+        escuela:
+          type: string
+        torneoId:
+          type: integer
+          format: int32
+    EquipoRespuesta:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        nombre:
+          type: string
+        escuela:
+          type: string
+        torneoId:
+          type: integer
+          format: int32
+    NuevoJugador:
+      type: object
+      properties:
+        nombre:
+          type: string
+        dorsal:
+          type: integer
+          format: int32
+    Jugador:
+      type: object
+      properties:
+        equipoId:
+          type: integer
+          format: int32
+        nombre:
+          type: string
+        dorsal:
+          type: integer
+          format: int32
+    Credenciales:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+    TorneoResumen:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        nombre:
+          type: string
+        tipo:
+          type: string
+        estado:
+          type: string
+        maxEquipos:
+          type: integer
+          format: int32
+    Partido:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        torneoId:
+          type: integer
+          format: int32
+        localId:
+          type: integer
+          format: int32
+        visitanteId:
+          type: integer
+          format: int32
+        golesLocal:
+          type: integer
+          format: int32
+        golesVisitante:
+          type: integer
+          format: int32
+        jornada:
+          type: integer
+          format: int32
+        fase:
+          type: string
+          enum:
+          - LIGUILLA
+          - SEMIFINAL
+          - FINAL
+          - ELIMINATORIA
+        localNombre:
+          type: string
+        visitanteNombre:
+          type: string
+        jugado:
+          type: boolean
+        ganadorNombre:
+          type: string
+    ClasificacionRespuesta:
+      type: object
+      properties:
+        tabla:
+          type: array
+          items:
+            $ref: '#/components/schemas/FilaPosicion'
+        semifinales:
+          type: array
+          items:
+            $ref: '#/components/schemas/Partido'
+        finalLiguilla:
+          $ref: '#/components/schemas/Partido'
+    FilaPosicion:
+      type: object
+      properties:
+        equipoId:
+          type: integer
+          format: int32
+        equipo:
+          type: string
+        pj:
+          type: integer
+          format: int32
+        pg:
+          type: integer
+          format: int32
+        pe:
+          type: integer
+          format: int32
+        pp:
+          type: integer
+          format: int32
+        gf:
+          type: integer
+          format: int32
+        gc:
+          type: integer
+          format: int32
+        puntos:
+          type: integer
+          format: int32
+        diferencia:
+          type: integer
+          format: int32
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
