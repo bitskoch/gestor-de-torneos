@@ -16,7 +16,10 @@ public class ClasificacionController {
 
     @GetMapping("/clasificacion")
     public String ver(@RequestParam(defaultValue = "1") int torneoId, Model model) {
+        FaseFinal fase = clasificacionService.faseFinal(torneoId);
         model.addAttribute("tabla", clasificacionService.calcular(torneoId));
+        model.addAttribute("semifinales", fase.semifinales());
+        model.addAttribute("finalLiguilla", fase.finalLiguilla());
         model.addAttribute("torneoId", torneoId);
         return "clasificacion";
     }

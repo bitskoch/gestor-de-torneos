@@ -1,0 +1,261 @@
+{
+  "info": {
+    "name": "P8 · Módulo Torneos",
+    "description": "Gestión de torneos (BDD).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8083"
+    }
+  ],
+  "item": [
+    {
+      "name": "Feature: Gestión de torneos",
+      "item": [
+        {
+          "name": "Escenario: Listar torneos",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que la API pública está disponible"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// WHEN envío GET /api/v1/torneos",
+                  "pm.test(\"Entonces responde HTTP 200 con JSON\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Y cada torneo incluye id, nombre, tipo, estado y maxEquipos\", function () {",
+                  "    const l = pm.response.json();",
+                  "    pm.expect(l).to.be.an(\"array\");",
+                  "    l.forEach(t => pm.expect(t).to.have.all.keys(\"id\", \"nombre\", \"tipo\", \"estado\", \"maxEquipos\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/torneos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "torneos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Escenario: Crear torneo con éxito",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy un organizador autenticado (token) y los datos del torneo son válidos"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// WHEN envío POST /api/v1/torneos con nombre, tipo LIGA y maxEquipos 4",
+                  "pm.test(\"Entonces responde HTTP 201 Created\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(201);",
+                  "});",
+                  "pm.test(\"Y devuelve el id generado y la cabecera Location\", function () {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r.id).to.be.a(\"number\").that.is.above(0);",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/api/v1/torneos/\");",
+                  "    pm.environment.set(\"torneoId\", r.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/torneos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "torneos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\": \"Copa BDD\", \"tipo\": \"LIGA\", \"maxEquipos\": 4}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: Crear torneo con cupo inválido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy un organizador autenticado y el cupo es 9 (máximo permitido: 8)"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// WHEN envío POST /api/v1/torneos con maxEquipos 9",
+                  "pm.test(\"Entonces responde HTTP 400 Bad Request\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(400);",
+                  "});",
+                  "pm.test(\"Y el mensaje explica el límite del cupo\", function () {",
+                  "    pm.expect(pm.response.json().message.toLowerCase()).to.include(\"cupo\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/torneos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "torneos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\": \"Copa grande\", \"tipo\": \"LIGA\", \"maxEquipos\": 9}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: Consultar el resumen de un torneo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que torneoId identifica el torneo creado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// WHEN envío GET /api/v1/torneos/{{torneoId}}/resumen",
+                  "pm.test(\"Entonces responde HTTP 200 con JSON\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Y el resumen describe el torneo\", function () {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r.resumen).to.include(\"Torneo:\");",
+                  "    pm.expect(r.resumen).to.include(\"INSCRIPCION\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/torneos/{{torneoId}}/resumen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "torneos",
+                "{{torneoId}}",
+                "resumen"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

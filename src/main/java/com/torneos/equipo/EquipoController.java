@@ -1,35 +1,41 @@
 package com.torneos.equipo;
 
-import com.torneos.torneo.TorneoService;
+import com.torneos.equipo.modelo.Equipo;
+import com.torneos.torneo.TorneoApi;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.List;
+
 @Controller
 public class EquipoController {
 
     private final EquipoService equipoService;
-    private final TorneoService torneoService;
+    private final TorneoApi torneos;
 
-    public EquipoController(EquipoService equipoService, TorneoService torneoService) {
+    public EquipoController(EquipoService equipoService, TorneoApi torneos) {
         this.equipoService = equipoService;
-        this.torneoService = torneoService;
+        this.torneos = torneos;
     }
 
     @GetMapping("/equipos")
     public String listar(Model model) {
-        model.addAttribute("equipos", equipoService.listar());
-        model.addAttribute("torneos", torneoService.listar());
-        return "equipos";
+        return mostrarEquipos(equipoService.listar(), model);
     }
 
     @GetMapping("/equipos/buscar")
     public String buscar(@RequestParam String q, Model model) {
-        model.addAttribute("equipos", equipoService.buscarPorNombre(q));
-        model.addAttribute("torneos", torneoService.listar());
         model.addAttribute("q", q);
+        return mostrarEquipos(equipoService.buscarPorNombre(q), model);
+    }
+
+    private String mostrarEquipos(List<Equipo> equipos, Model model) {
+        model.addAttribute("equipos", equipos);
+        model.addAttribute("jugadoresPorEquipo", equipoService.jugadoresPorEquipo(equipos));
+        model.addAttribute("torneos", torneos.consultarTorneos());
         return "equipos";
     }
 

@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TorneoServiceTest {
 
-    private final TorneoService service = new TorneoService(null);
+    private final TorneoService service = new TorneoService(null, null);
 
     @Test
     void ligaDeCuatroEquiposTieneSeisPartidos() {

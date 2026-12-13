@@ -1,4 +1,4 @@
-package com.torneos.equipo;
+package com.torneos.equipo.modelo;
 
 public class Equipo {
     private int id;

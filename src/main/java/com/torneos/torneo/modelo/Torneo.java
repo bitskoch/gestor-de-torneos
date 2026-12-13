@@ -1,6 +1,9 @@
-package com.torneos.torneo;
+package com.torneos.torneo.modelo;
+
+import com.torneos.torneo.TorneoApi;
 
 public class Torneo {
+    public static final int MAX_EQUIPOS = TorneoApi.CUPO_MAXIMO;
     private int id;
     private String nombre;
     private String tipo;

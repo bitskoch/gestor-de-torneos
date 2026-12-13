@@ -1,12 +1,75 @@
-<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"/><title>Gestion de Torneos</title></head><body>
-<h1>Tabla de posiciones</h1>
-<nav><a href="/">Inicio</a> | <a href="/torneos">Torneos</a> | <a href="/equipos">Equipos</a> | <a href="/partidos?torneoId=1">Partidos</a> | <a href="/clasificacion?torneoId=1">Clasificacion</a> | <a href="/login">Login</a></nav><hr/>
-<table border="1">
-<tr><th>#</th><th>Equipo</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr>
-<tr th:each="f, st : ${tabla}">
-  <td th:text="${st.count}"></td><td th:text="${f.equipo}"></td><td th:text="${f.pj}"></td>
-  <td th:text="${f.pg}"></td><td th:text="${f.pe}"></td><td th:text="${f.pp}"></td>
-  <td th:text="${f.gf}"></td><td th:text="${f.gc}"></td><td th:text="${f.diferencia}"></td><td th:text="${f.puntos}"></td>
-</tr>
-</table>
-</body></html>
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Tabla de posiciones | Gestor de Torneos</title>
+  <link rel="stylesheet" href="/css/clasificacion.css" th:href="@{/css/clasificacion.css}"/>
+</head>
+<body>
+<header class="site-header">
+  <nav aria-label="Navegación principal">
+    <a href="/">Inicio</a>
+    <a href="/torneos">Torneos</a>
+    <a href="/equipos">Equipos</a>
+    <a th:href="@{/partidos(torneoId=${torneoId})}">Partidos</a>
+    <a th:href="@{/clasificacion(torneoId=${torneoId})}" aria-current="page">Clasificación</a>
+    <a href="/login">Login</a>
+  </nav>
+</header>
+<main>
+  <h1>Tabla de posiciones</h1>
+  <p class="empty" th:if="${#lists.isEmpty(tabla)}">Aún no hay equipos inscritos en este torneo.</p>
+  <div class="standings-scroll" th:unless="${#lists.isEmpty(tabla)}"
+       role="region" aria-label="Clasificación de equipos" tabindex="0">
+    <ol class="standings" role="list">
+      <li class="standing" th:each="f, st : ${tabla}">
+        <article class="team-card">
+          <div class="team-heading">
+            <span class="rank" th:text="|${st.count}.|"></span>
+            <h2 th:text="${f.equipo}"></h2>
+          </div>
+          <dl class="stats">
+            <div><dt><abbr title="Partidos jugados">PJ</abbr></dt><dd th:text="${f.pj}"></dd></div>
+            <div><dt><abbr title="Partidos ganados">PG</abbr></dt><dd th:text="${f.pg}"></dd></div>
+            <div><dt><abbr title="Partidos empatados">PE</abbr></dt><dd th:text="${f.pe}"></dd></div>
+            <div><dt><abbr title="Partidos perdidos">PP</abbr></dt><dd th:text="${f.pp}"></dd></div>
+            <div><dt><abbr title="Goles a favor">GF</abbr></dt><dd th:text="${f.gf}"></dd></div>
+            <div><dt><abbr title="Goles en contra">GC</abbr></dt><dd th:text="${f.gc}"></dd></div>
+            <div><dt><abbr title="Diferencia de goles">DG</abbr></dt><dd th:text="${f.diferencia}"></dd></div>
+            <div class="points"><dt><abbr title="Puntos">Pts</abbr></dt><dd th:text="${f.puntos}"></dd></div>
+          </dl>
+        </article>
+      </li>
+    </ol>
+  </div>
+  <section class="playoffs" aria-labelledby="playoffs-title"
+           th:if="${finalLiguilla != null or !#lists.isEmpty(semifinales)}">
+    <h2 id="playoffs-title">Fase final</h2>
+    <div class="bracket">
+      <article class="team-card bracket-final">
+        <h3>Final</h3>
+        <p th:if="${finalLiguilla == null}">Por definir</p>
+        <div th:if="${finalLiguilla != null}" th:insert="~{:: marcador(${finalLiguilla})}"></div>
+        <p class="points" th:if="${finalLiguilla != null and finalLiguilla.jugado}"
+           th:text="|Campeón: ${finalLiguilla.ganadorNombre}|"></p>
+      </article>
+      <ol class="semifinals" th:unless="${#lists.isEmpty(semifinales)}">
+        <li th:each="partido, estado : ${semifinales}">
+          <article class="team-card">
+            <h3 th:text="|Semifinal ${estado.count}|"></h3>
+            <div th:insert="~{:: marcador(${partido})}"></div>
+          </article>
+        </li>
+      </ol>
+    </div>
+  </section>
+</main>
+<th:block th:remove="all">
+  <dl class="match-score" th:fragment="marcador(partido)">
+    <div><dt th:text="${partido.localNombre}"></dt><dd th:text="${partido.golesLocal ?: '–'}"></dd></div>
+    <div><dt th:text="${partido.visitanteNombre}"></dt><dd th:text="${partido.golesVisitante ?: '–'}"></dd></div>
+  </dl>
+</th:block>
+</body>
+</html>
