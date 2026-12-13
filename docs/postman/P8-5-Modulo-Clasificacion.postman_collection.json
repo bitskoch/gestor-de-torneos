@@ -1,0 +1,135 @@
+{
+  "info": {
+    "name": "P8 · Módulo Clasificación",
+    "description": "Tabla de posiciones (BDD).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8083"
+    }
+  ],
+  "item": [
+    {
+      "name": "Feature: Tabla de posiciones",
+      "item": [
+        {
+          "name": "Escenario: Consultar la tabla de posiciones",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que el único partido de la liguilla terminó 2 - 1"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// WHEN envío GET /api/v1/torneos/{{torneoId}}/clasificacion",
+                  "pm.test(\"Entonces responde HTTP 200 con JSON\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Y el ganador lidera con 3 puntos y el perdedor tiene 0\", function () {",
+                  "    const t = pm.response.json().tabla;",
+                  "    pm.expect(t).to.have.lengthOf(2);",
+                  "    pm.expect(t[0].puntos).to.equal(3);",
+                  "    pm.expect(t[1].puntos).to.equal(0);",
+                  "    pm.expect(t[0].diferencia).to.equal(1);",
+                  "});",
+                  "pm.test(\"Y al terminar la liguilla con 2 equipos se genera la final\", function () {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r.finalLiguilla).to.be.an(\"object\");",
+                  "    pm.expect(r.finalLiguilla.fase).to.equal(\"FINAL\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/torneos/{{torneoId}}/clasificacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "torneos",
+                "{{torneoId}}",
+                "clasificacion"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Escenario: Consultar la clasificación de un torneo sin partidos",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que consulto un torneo sin partidos jugados"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// WHEN envío GET /api/v1/torneos/1/clasificacion",
+                  "pm.test(\"Entonces responde HTTP 200 con JSON\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Entonces la respuesta tiene tabla y semifinales\", function () {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r.tabla).to.be.an(\"array\");",
+                  "    pm.expect(r.semifinales).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/torneos/1/clasificacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "torneos",
+                "1",
+                "clasificacion"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
