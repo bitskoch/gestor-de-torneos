@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class EquipoServiceTest {
 
-    private final EquipoService service = new EquipoService(null);
+    private final EquipoService service = new EquipoService(null, null);
 
     @Test
     void datosValidosNoLanzanExcepcion() {

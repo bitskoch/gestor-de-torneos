@@ -1,51 +1,36 @@
 package com.torneos.equipo;
 
-import com.torneos.torneo.Torneo;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.torneos.torneo.TorneoApi;
+import com.torneos.torneo.TorneoResumen;
+import org.springframework.stereotype.Component;
 
 /**
  * Reglas para inscribir un equipo en un torneo (Extract Class, SRP).
+ * Consulta el torneo solo a traves de la interfaz publica TorneoApi.
  */
+@Component
 public class InscripcionPolicy {
 
     private static final String ESTADO_INSCRIPCION = "INSCRIPCION";
 
-    private record DatosTorneo(int maxEquipos, String estado) { }
+    private final EquipoRepository equipos;
+    private final TorneoApi torneos;
 
-    private final JdbcTemplate jdbc;
-
-    public InscripcionPolicy(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+    public InscripcionPolicy(EquipoRepository equipos, TorneoApi torneos) {
+        this.equipos = equipos;
+        this.torneos = torneos;
     }
 
     public void verificarPuedeInscribir(String nombre, int torneoId) {
-        DatosTorneo torneo = obtenerTorneo(torneoId);
+        TorneoResumen torneo = torneos.bloquearTorneo(torneoId);
         if (!ESTADO_INSCRIPCION.equals(torneo.estado())) {
             throw new IllegalStateException("El torneo no esta en etapa de inscripcion");
         }
-        if (contarInscritos(torneoId) >= Math.min(torneo.maxEquipos(), Torneo.MAX_EQUIPOS)) {
+        if (equipos.contarPorTorneo(torneoId) >= Math.min(torneo.maxEquipos(), TorneoApi.CUPO_MAXIMO)) {
             throw new IllegalStateException("El torneo alcanzo el maximo de equipos");
         }
-        if (existeNombre(torneoId, nombre)) {
+        if (equipos.existeNombre(torneoId, nombre)) {
             throw new IllegalArgumentException("Ya existe un equipo con ese nombre en el torneo");
         }
-    }
-
-    private DatosTorneo obtenerTorneo(int torneoId) {
-        return jdbc.queryForObject("SELECT max_equipos, estado FROM torneo WHERE id = ? FOR UPDATE",
-                (rs, i) -> new DatosTorneo(rs.getInt("max_equipos"), rs.getString("estado")), torneoId);
-    }
-
-    private int contarInscritos(int torneoId) {
-        Integer total = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM equipo WHERE torneo_id = ?", Integer.class, torneoId);
-        return total == null ? 0 : total;
-    }
-
-    private boolean existeNombre(int torneoId, String nombre) {
-        Integer total = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM equipo WHERE torneo_id = ? AND LOWER(nombre) = LOWER(?)",
-                Integer.class, torneoId, nombre);
-        return total != null && total > 0;
     }
 }

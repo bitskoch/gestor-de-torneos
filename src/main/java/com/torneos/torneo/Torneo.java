@@ -1,7 +1,7 @@
 package com.torneos.torneo;
 
 public class Torneo {
-    public static final int MAX_EQUIPOS = 8;
+    public static final int MAX_EQUIPOS = TorneoApi.CUPO_MAXIMO;
     private int id;
     private String nombre;
     private String tipo;

@@ -24,7 +24,7 @@
   <input id="nombreEquipo" name="nombre"/>
   <label for="escuela">Escuela</label>
   <input id="escuela" name="ciudad"/>
-  Torneo: <select name="torneoId"><option th:each="t : ${torneos}" th:value="${t.id}" th:text="${t.nombre}"></option></select>
+  Torneo: <select name="torneoId"><option th:each="t : ${torneos}" th:value="${t.id()}" th:text="${t.nombre()}"></option></select>
   <button type="submit">Registrar</button>
 </form>
 <h3>Agregar jugador</h3>

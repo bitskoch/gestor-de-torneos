@@ -1,8 +1,5 @@
 package com.torneos.partido;
 
-import com.torneos.clasificacion.FilaPosicion;
-import com.torneos.clasificacion.TablaPosiciones;
-
 import java.util.List;
 import java.util.Map;
 
@@ -12,10 +9,9 @@ final class FasesLiguilla {
 
     record Cruce(FasePartido fase, int local, int visitante) {}
 
-    static List<Cruce> clasificar(List<Partido> liguilla, Map<Integer, String> equipos) {
-        List<Integer> puestos = TablaPosiciones.ordenar(liguilla, equipos).stream()
-                .map(FilaPosicion::getEquipoId)
-                .toList();
+    static List<Cruce> clasificar(List<Partido> liguilla, Map<Integer, String> equipos,
+                                  ClasificadorLiguilla clasificador) {
+        List<Integer> puestos = clasificador.ordenarEquipos(liguilla, equipos);
         if (puestos.size() < 4) {
             return List.of(new Cruce(FasePartido.FINAL, puestos.get(0), puestos.get(1)));
         }

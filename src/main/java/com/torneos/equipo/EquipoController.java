@@ -1,6 +1,6 @@
 package com.torneos.equipo;
 
-import com.torneos.torneo.TorneoService;
+import com.torneos.torneo.TorneoApi;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,11 +13,11 @@ import java.util.List;
 public class EquipoController {
 
     private final EquipoService equipoService;
-    private final TorneoService torneoService;
+    private final TorneoApi torneos;
 
-    public EquipoController(EquipoService equipoService, TorneoService torneoService) {
+    public EquipoController(EquipoService equipoService, TorneoApi torneos) {
         this.equipoService = equipoService;
-        this.torneoService = torneoService;
+        this.torneos = torneos;
     }
 
     @GetMapping("/equipos")
@@ -34,7 +34,7 @@ public class EquipoController {
     private String mostrarEquipos(List<Equipo> equipos, Model model) {
         model.addAttribute("equipos", equipos);
         model.addAttribute("jugadoresPorEquipo", equipoService.jugadoresPorEquipo(equipos));
-        model.addAttribute("torneos", torneoService.listar());
+        model.addAttribute("torneos", torneos.consultarTorneos());
         return "equipos";
     }
 
