@@ -2,12 +2,26 @@
 
 Aplicación web del curso de Ingeniería de Software II para organizar torneos deportivos. Permite crear torneos de liga o eliminatoria, inscribir equipos y jugadores, generar el calendario de partidos, registrar resultados y consultar la tabla de posiciones.
 
-El proyecto usa Java 17, Spring Boot 3.2, Thymeleaf y Maven. Al arrancar, crea una base H2 en memoria y carga datos de demostración. Los cambios en la base se pierden al detener la aplicación.
+El proyecto usa Java 17, Spring Boot 3.2, Thymeleaf y Maven. Los registros se guardan en MySQL y se conservan entre reinicios. Las pruebas usan H2 en memoria.
 
 ## Requisitos
 
 - JDK 17, Maven 3.9 o posterior y Git disponibles en el `PATH`.
 - Si Maven no encuentra el JDK, configura `JAVA_HOME` con la ruta de instalación. `mvn -version` muestra qué versión de Java está usando Maven.
+
+## Preparar MySQL
+
+Conéctate a MySQL con una cuenta administradora y ejecuta este SQL para una instalación local. Sustituye la contraseña de ejemplo.
+
+```sql
+CREATE DATABASE torneos CHARACTER SET utf8mb4;
+CREATE USER 'torneos_app'@'localhost' IDENTIFIED BY 'CAMBIA_ESTA_CONTRASEÑA';
+GRANT ALL PRIVILEGES ON torneos.* TO 'torneos_app'@'localhost';
+```
+
+Flyway crea las tablas al iniciar la aplicación. El permiso se limita a la base del proyecto e incluye los cambios de esquema que ejecuta Flyway. Configura las credenciales en tu terminal antes del arranque. Usa `DB_URL` si el servidor o el nombre de la base difieren de `jdbc:mysql://localhost:3306/torneos`. El usuario por defecto es `torneos_app` y se puede cambiar con `DB_USER`.
+
+Para crear el primer organizador, configura `ORGANIZADOR_USUARIO` y `ORGANIZADOR_CLAVE`. La clave debe tener al menos 12 caracteres y ocupar hasta 72 bytes. El primer arranque guarda su hash. Estas variables de organizador se pueden quitar tras crear la cuenta. Guarda las contraseñas fuera del repositorio.
 
 ## Ejecutar en Windows
 
@@ -18,8 +32,23 @@ java -version
 mvn -version
 git clone --branch pre-development https://github.com/bitskoch/gestor-de-torneos.git
 Set-Location gestor-de-torneos
+$env:DB_PASSWORD = "TU_CLAVE_MYSQL"
+$env:ORGANIZADOR_USUARIO = "organizador"
+$env:ORGANIZADOR_CLAVE = "TU_CLAVE_DE_ORGANIZADOR"
 mvn spring-boot:run
 ```
+
+### Volver a iniciar el proyecto en PowerShell
+
+Si ya configuraste MySQL y creaste la cuenta del organizador, abre PowerShell y ejecuta los siguientes comandos. Ajusta la ruta si clonaste el repositorio en otra carpeta.
+
+```powershell
+cd 'D:\@unsa\gestor-de-torneos'
+$env:DB_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Contraseña MySQL de torneos_app' -AsSecureString)).Password
+mvn spring-boot:run
+```
+
+Introduce la contraseña de MySQL de `torneos_app`. Cuando aparezca `Started TorneosApplication`, abre [localhost:8083](http://localhost:8083). Si el proyecto sigue ejecutándose en otra terminal, detenlo primero con **Ctrl+C** en esa ventana.
 
 ## Ejecutar en Linux
 
@@ -30,6 +59,9 @@ java -version
 mvn -version
 git clone --branch pre-development https://github.com/bitskoch/gestor-de-torneos.git
 cd gestor-de-torneos
+export DB_PASSWORD='TU_CLAVE_MYSQL'
+export ORGANIZADOR_USUARIO='organizador'
+export ORGANIZADOR_CLAVE='TU_CLAVE_DE_ORGANIZADOR'
 mvn spring-boot:run
 ```
 
@@ -37,14 +69,11 @@ Abra su carpeta, ejecuta `git switch pre-development` y luego `mvn spring-boot:r
 
 ## Probar la aplicación
 
-Abre [Gestor de Torneos](http://localhost:8083). En **Torneos**, cambia **Copa Verano** a `EN_CURSO`. En **Partidos**, genera el fixture y registra un resultado. Luego consulta **Clasificación**.
+Abre [Gestor de Torneos](http://localhost:8083). Inicia sesión como organizador para crear un torneo de tipo **LIGA**. Inscribe hasta ocho equipos, cambia el torneo a **EN_CURSO** y genera los encuentros en **Partidos**. Los visitantes pueden inscribir equipos y consultar los resultados, la tabla y la fase final.
 
-| Usuario de prueba | Contraseña |
-| --- | --- |
-| `admin` | `admin123` |
-| `jose` | `1234` |
+En la liguilla, el sorteo determina el calendario y todos juegan una vez contra cada rival. Una victoria vale tres puntos y un empate vale uno. La clasificación desempata por diferencia de goles y luego por nombre de equipo.
 
-Para consultar los datos en la [consola H2](http://localhost:8083/h2-console), usa la URL JDBC `jdbc:h2:mem:torneosdb;DB_CLOSE_DELAY=-1`, el usuario `sa` y la contraseña `sa123`. Detén la aplicación con **Ctrl+C**.
+Al completar la liguilla, los cuatro primeros pasan a semifinales. El primero juega contra el cuarto y el segundo contra el tercero. Con dos o tres equipos, los dos primeros pasan directamente a la final. Las semifinales y la final requieren un marcador con ganador. El diagrama público muestra los cruces, resultados y campeón.
 
 ## Ejecutar el JAR
 
@@ -59,16 +88,21 @@ Si el puerto 8083 está ocupado, inicia el JAR con `java -jar target/torneos.jar
 
 ## Estructura
 ```
-src/main/java/com/torneos
-├── torneo/         -> Jose   (Torneo, TorneoService, TorneoController)
-├── equipo/         -> Daysi  (Equipo, EquipoService, EquipoController)
-├── partido/        -> Alvaro (Partido, FixtureService, PartidoController)
-├── clasificacion/  -> Luis   (FilaPosicion, ClasificacionService, ...)
-├── usuario/        -> Luis   (Usuario, UsuarioService, AuthController)
+src/main/java/com/torneos           (monolito modular: un paquete por modulo / contexto delimitado)
+├── torneo/         -> Jose   TorneoApi, TorneoResumen (contrato) | TorneoService, TorneoRepository, controladores | modelo/Torneo
+├── equipo/         -> Daysi  EquipoApi (contrato) | EquipoService, EquipoRepository, controladores | modelo/Equipo
+├── partido/        -> Alvaro PartidoApi, PartidoResumen, FasePartido, ClasificadorLiguilla (contrato) | FixtureService, PartidoRepository | modelo/Partido
+├── clasificacion/  -> Luis   ClasificacionService, TablaPosiciones, TraductorDePartidos (anticorrupcion) | modelo/ResultadoPartido
+├── usuario/        -> Luis   UsuarioService, UsuarioRepository, seguridad JWT | modelo/Usuario
 └── common/         -> compartido (Home, manejo de errores)
-src/main/resources  -> application.properties, schema.sql, data.sql, templates/
-src/test/java       -> pruebas unitarias (misma estructura de paquetes)
+src/main/resources  -> application.properties, db/migration/, templates/
+src/test/java       -> pruebas unitarias + ArquitecturaModularTest (ArchUnit)
 ```
+Reglas de modularidad (verificadas por `ArquitecturaModularTest`):
+- De otro modulo solo se usa su **contrato publico** (interfaz `*Api` y sus DTOs); ninguna otra clase es visible.
+- Las entidades (`modelo/`) nunca salen de su modulo ni aparecen en los `*ApiController`: la API publica DTOs.
+- El SQL vive solo en los `*Repository` de cada modulo; los servicios no usan `JdbcTemplate`.
+- Base de datos unica con separacion logica: ningun modulo consulta las tablas de otro.
 
 ## Construccion automatica (Maven)
 ```powershell

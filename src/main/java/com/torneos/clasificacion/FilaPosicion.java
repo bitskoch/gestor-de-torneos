@@ -1,7 +1,8 @@
 package com.torneos.clasificacion;
 
 public class FilaPosicion {
-    private String equipo;
+    private final int equipoId;
+    private final String equipo;
     private int pj;
     private int pg;
     private int pe;
@@ -10,8 +11,12 @@ public class FilaPosicion {
     private int gc;
     private int puntos;
 
-    public FilaPosicion(String equipo) { this.equipo = equipo; }
+    public FilaPosicion(int equipoId, String equipo) {
+        this.equipoId = equipoId;
+        this.equipo = equipo;
+    }
 
+    public int getEquipoId() { return equipoId; }
     public String getEquipo() { return equipo; }
     public int getPj() { return pj; }
     public void setPj(int pj) { this.pj = pj; }

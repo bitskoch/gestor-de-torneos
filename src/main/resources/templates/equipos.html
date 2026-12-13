@@ -2,24 +2,39 @@
 <h1>Equipos</h1>
 <nav><a href="/">Inicio</a> | <a href="/torneos">Torneos</a> | <a href="/equipos">Equipos</a> | <a href="/partidos?torneoId=1">Partidos</a> | <a href="/clasificacion?torneoId=1">Clasificacion</a> | <a href="/login">Login</a></nav><hr/>
 <form method="get" action="/equipos/buscar">Buscar: <input name="q"/> <button type="submit">Buscar</button></form>
-<!-- VULNERABILIDAD (XSS reflejado): th:utext -->
-<p th:if="${q != null}">Resultados para: <span th:utext="${q}"></span></p>
+<p th:if="${q != null}">Resultados para: <span th:text="${q}"></span></p>
 <table border="1">
-<tr><th>ID</th><th>Nombre</th><th>Ciudad</th><th>Torneo</th></tr>
+<tr><th>ID</th><th>Nombre de equipo</th><th>Escuela</th><th>Torneo</th><th>Jugadores</th></tr>
 <tr th:each="e : ${equipos}">
   <td th:text="${e.id}"></td><td th:text="${e.nombre}"></td><td th:text="${e.ciudad}"></td><td th:text="${e.torneoId}"></td>
+  <td th:with="jugadores=${jugadoresPorEquipo[e.id]}">
+    <span th:if="${jugadores == null}">Sin jugadores</span>
+    <details th:if="${jugadores != null}">
+      <summary th:text="|Ver jugadores (${jugadores.size()})|"></summary>
+      <ul>
+        <li th:each="jugador : ${jugadores}" th:text="|N.º ${jugador.dorsal()} · ${jugador.nombre()}|"></li>
+      </ul>
+    </details>
+  </td>
 </tr>
 </table>
 <h3>Registrar equipo</h3>
-<form method="post" action="/equipos">
-  Nombre: <input name="nombre"/> Ciudad: <input name="ciudad"/>
-  Torneo: <select name="torneoId"><option th:each="t : ${torneos}" th:value="${t.id}" th:text="${t.nombre}"></option></select>
+<form method="post" th:action="@{/equipos}">
+  <label for="nombreEquipo">Nombre de equipo</label>
+  <input id="nombreEquipo" name="nombre"/>
+  <label for="escuela">Escuela</label>
+  <input id="escuela" name="ciudad"/>
+  Torneo: <select name="torneoId"><option th:each="t : ${torneos}" th:value="${t.id()}" th:text="${t.nombre()}"></option></select>
   <button type="submit">Registrar</button>
 </form>
 <h3>Agregar jugador</h3>
-<form method="post" action="/equipos/jugadores">
-  Nombre: <input name="nombre"/> Dorsal: <input name="dorsal" type="number"/>
-  Equipo ID: <input name="equipoId" type="number"/>
+<form method="post" th:action="@{/equipos/jugadores}">
+  <label for="nombreJugador">Nombre</label>
+  <input id="nombreJugador" name="nombre"/>
+  <label for="numeroCamiseta">Número de camiseta</label>
+  <input id="numeroCamiseta" name="dorsal" type="number" min="1" max="99" step="1" required/>
+  <label for="equipoId">ID del equipo</label>
+  <input id="equipoId" name="equipoId" type="number" min="1" max="2147483647" step="1" required/>
   <button type="submit">Agregar</button>
 </form>
 </body></html>

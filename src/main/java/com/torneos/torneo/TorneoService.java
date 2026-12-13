@@ -1,58 +1,92 @@
 package com.torneos.torneo;
 
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.torneos.torneo.modelo.Torneo;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
-public class TorneoService {
+public class TorneoService implements TorneoApi {
 
-    private final JdbcTemplate jdbc;
+    private static final Logger LOG = LoggerFactory.getLogger(TorneoService.class);
+    private static final Set<String> TIPOS_VALIDOS = Set.of("LIGA", "ELIMINATORIA", "GRUPOS");
 
-    public TorneoService(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+    private final TorneoRepository repositorio;
+    private final InscritosPorTorneo inscritos;
+
+    public TorneoService(TorneoRepository repositorio, InscritosPorTorneo inscritos) {
+        this.repositorio = repositorio;
+        this.inscritos = inscritos;
     }
 
     public List<Torneo> listar() {
-        return jdbc.query("SELECT id, nombre, tipo, estado, max_equipos FROM torneo ORDER BY id",
-                (rs, i) -> new Torneo(rs.getInt("id"), rs.getString("nombre"), rs.getString("tipo"),
-                        rs.getString("estado"), rs.getInt("max_equipos")));
+        return repositorio.listar();
     }
 
     public Torneo buscar(int id) {
-        return jdbc.queryForObject("SELECT id, nombre, tipo, estado, max_equipos FROM torneo WHERE id = ?",
-                (rs, i) -> new Torneo(rs.getInt("id"), rs.getString("nombre"), rs.getString("tipo"),
-                        rs.getString("estado"), rs.getInt("max_equipos")), id);
+        return repositorio.buscar(id);
     }
 
-    public void crear(String nombre, String tipo, int maxEquipos) {
+    // ---------- Interfaz publica del modulo (TorneoApi) ----------
+
+    @Override
+    public List<TorneoResumen> consultarTorneos() {
+        return listar().stream().map(TorneoService::aResumen).toList();
+    }
+
+    @Override
+    public TorneoResumen bloquearTorneo(int torneoId) {
+        return aResumen(repositorio.bloquear(torneoId));
+    }
+
+    @Override
+    public void marcarFinalizado(int torneoId) {
+        repositorio.actualizarEstado(torneoId, "FINALIZADO");
+    }
+
+    private static TorneoResumen aResumen(Torneo t) {
+        return new TorneoResumen(t.getId(), t.getNombre(), t.getTipo(), t.getEstado(), t.getMaxEquipos());
+    }
+
+    // ---------- Casos de uso del modulo ----------
+
+    /** Crea un torneo en etapa de inscripcion y devuelve su identificador. */
+    public int crear(String nombre, String tipo, int maxEquipos) {
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new IllegalArgumentException("El nombre es obligatorio");
         }
-        if (!tipo.equals("LIGA") && !tipo.equals("ELIMINATORIA") && !tipo.equals("GRUPOS")) {
+        if (tipo == null || !TIPOS_VALIDOS.contains(tipo)) {
             throw new IllegalArgumentException("Tipo de torneo invalido");
         }
-        if (maxEquipos < 2 || maxEquipos > 64) {
-            throw new IllegalArgumentException("Cantidad de equipos fuera de rango (2-64)");
+        if (maxEquipos < 2 || maxEquipos > Torneo.MAX_EQUIPOS) {
+            throw new IllegalArgumentException("El cupo debe ser de 2 a " + Torneo.MAX_EQUIPOS + " equipos");
         }
-        jdbc.update("INSERT INTO torneo (nombre, tipo, estado, max_equipos) VALUES (?, ?, 'INSCRIPCION', ?)",
-                nombre, tipo, maxEquipos);
-        System.out.println("Torneo creado: " + nombre);
+        int id = repositorio.insertar(nombre, tipo, maxEquipos);
+        LOG.info("Torneo creado: {}", nombre);
+        return id;
     }
 
     public void cambiarEstado(int id, String nuevoEstado) {
+        if (nuevoEstado == null) {
+            throw new IllegalArgumentException("El estado es obligatorio");
+        }
         Torneo t = buscar(id);
         if (t.getEstado().equals("INSCRIPCION")) {
             if (nuevoEstado.equals("EN_CURSO")) {
-                jdbc.update("UPDATE torneo SET estado = ? WHERE id = ?", nuevoEstado, id);
+                repositorio.actualizarEstado(id, nuevoEstado);
             } else {
                 throw new IllegalStateException("Desde INSCRIPCION solo se puede pasar a EN_CURSO");
             }
         } else {
             if (t.getEstado().equals("EN_CURSO")) {
                 if (nuevoEstado.equals("FINALIZADO")) {
-                    jdbc.update("UPDATE torneo SET estado = ? WHERE id = ?", nuevoEstado, id);
+                    if ("LIGA".equals(t.getTipo())) {
+                        throw new IllegalStateException("La liguilla finaliza al registrar el resultado de la final");
+                    }
+                    repositorio.actualizarEstado(id, nuevoEstado);
                 } else {
                     throw new IllegalStateException("Desde EN_CURSO solo se puede pasar a FINALIZADO");
                 }
@@ -79,13 +113,14 @@ public class TorneoService {
     // SMELL (SRP): el servicio tambien arma reportes de texto
     public String generarResumen(int id) {
         Torneo t = buscar(id);
-        Integer inscritos = jdbc.queryForObject("SELECT COUNT(*) FROM equipo WHERE torneo_id = ?", Integer.class, id);
-        String r = "";
-        r = r + "Torneo: " + t.getNombre() + " | ";
-        r = r + "Tipo: " + t.getTipo() + " | ";
-        r = r + "Estado: " + t.getEstado() + " | ";
-        r = r + "Equipos inscritos: " + inscritos + "/" + t.getMaxEquipos() + " | ";
-        r = r + "Partidos esperados: " + calcularNumeroPartidos(t.getTipo(), inscritos);
-        return r;
+        int inscritosActuales = inscritos.contar(id);
+        String etiquetaPartidos = "LIGA".equals(t.getTipo()) ? "Partidos de liguilla: " : "Partidos esperados: ";
+        return new StringBuilder()
+                .append("Torneo: ").append(t.getNombre()).append(" | ")
+                .append("Tipo: ").append(t.getTipo()).append(" | ")
+                .append("Estado: ").append(t.getEstado()).append(" | ")
+                .append("Equipos inscritos: ").append(inscritosActuales).append("/").append(t.getMaxEquipos()).append(" | ")
+                .append(etiquetaPartidos).append(calcularNumeroPartidos(t.getTipo(), inscritosActuales))
+                .toString();
     }
 }

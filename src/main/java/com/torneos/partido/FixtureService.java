@@ -1,85 +1,157 @@
 package com.torneos.partido;
 
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.torneos.equipo.EquipoApi;
+import com.torneos.partido.modelo.Partido;
+import com.torneos.torneo.TorneoApi;
+import com.torneos.torneo.TorneoResumen;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 @Service
-public class FixtureService {
+public class FixtureService implements PartidoApi {
 
-    private final JdbcTemplate jdbc;
+    private final PartidoRepository repositorio;
+    private final TorneoApi torneos;
+    private final EquipoApi equipos;
+    private final ClasificadorLiguilla clasificador;
 
-    public FixtureService(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+    public FixtureService(PartidoRepository repositorio, TorneoApi torneos, EquipoApi equipos,
+                          ClasificadorLiguilla clasificador) {
+        this.repositorio = repositorio;
+        this.torneos = torneos;
+        this.equipos = equipos;
+        this.clasificador = clasificador;
     }
 
-    public List<Partido> listarPartidos(int torneoId) {
-        return jdbc.query(
-                "SELECT p.id, p.torneo_id, p.local_id, p.visitante_id, p.goles_local, p.goles_visitante, p.jornada, "
-                        + "l.nombre AS local_nombre, v.nombre AS visitante_nombre "
-                        + "FROM partido p JOIN equipo l ON p.local_id = l.id JOIN equipo v ON p.visitante_id = v.id "
-                        + "WHERE p.torneo_id = ? ORDER BY p.jornada, p.id",
-                (rs, i) -> {
-                    Partido p = new Partido(rs.getInt("id"), rs.getInt("torneo_id"), rs.getInt("local_id"),
-                            rs.getInt("visitante_id"), rs.getObject("goles_local", Integer.class),
-                            rs.getObject("goles_visitante", Integer.class), rs.getInt("jornada"));
-                    p.setLocalNombre(rs.getString("local_nombre"));
-                    p.setVisitanteNombre(rs.getString("visitante_nombre"));
-                    return p;
-                }, torneoId);
+    /** Interfaz publica del modulo: expone solo la vista PartidoResumen, nunca la entidad. */
+    @Override
+    public List<PartidoResumen> listarPartidos(int torneoId) {
+        return cargarPartidos(torneoId).stream().map(PartidoResumen::de).toList();
     }
 
-    // SMELL: metodo largo con varias responsabilidades y codigo duplicado
+    private List<Partido> cargarPartidos(int torneoId) {
+        Map<Integer, String> nombres = equipos.nombresPorTorneo(torneoId);
+        List<Partido> partidos = repositorio.listarPorTorneo(torneoId);
+        partidos.forEach(p -> {
+            p.setLocalNombre(nombres.get(p.getLocalId()));
+            p.setVisitanteNombre(nombres.get(p.getVisitanteId()));
+        });
+        return partidos;
+    }
+
+    @Transactional
     public int generarFixture(int torneoId) {
-        String tipo = jdbc.queryForObject("SELECT tipo FROM torneo WHERE id = ?", String.class, torneoId);
-        String estado = jdbc.queryForObject("SELECT estado FROM torneo WHERE id = ?", String.class, torneoId);
-        if (!estado.equals("EN_CURSO")) {
+        TorneoResumen torneo = torneos.bloquearTorneo(torneoId);
+        if (!"EN_CURSO".equals(torneo.estado())) {
             throw new IllegalStateException("El torneo debe estar EN_CURSO para generar el fixture");
         }
-        List<Integer> ids = jdbc.queryForList("SELECT id FROM equipo WHERE torneo_id = ? ORDER BY id", Integer.class, torneoId);
+        int existentes = repositorio.contarPorTorneo(torneoId);
+        if (existentes > 0) {
+            return existentes;
+        }
+        List<Integer> ids = new ArrayList<>(equipos.nombresPorTorneo(torneoId).keySet());
         if (ids.size() < 2) {
             throw new IllegalStateException("Se necesitan al menos 2 equipos");
         }
-        jdbc.update("DELETE FROM partido WHERE torneo_id = ?", torneoId);
+        Collections.shuffle(ids);
+        if (torneo.tipo().equals("LIGA")) {
+            return generarLiga(torneoId, ids);
+        }
+        if (torneo.tipo().equals("ELIMINATORIA")) {
+            return generarEliminatoria(torneoId, ids);
+        }
+        throw new UnsupportedOperationException("Formato no soportado: " + torneo.tipo());
+    }
+
+    private int generarLiga(int torneoId, List<Integer> ids) {
+        if (ids.size() % 2 != 0) {
+            ids.add(null);
+        }
         int total = 0;
-        if (tipo.equals("LIGA")) {
-            int jornada = 1;
-            for (int i = 0; i < ids.size(); i++) {
-                for (int j = i + 1; j < ids.size(); j++) {
-                    jdbc.update("INSERT INTO partido (torneo_id, local_id, visitante_id, jornada) VALUES (?, ?, ?, ?)",
-                            torneoId, ids.get(i), ids.get(j), jornada);
-                    total++;
-                    if (total % 2 == 0) {
-                        jornada++;
-                    }
-                    System.out.println("Partido creado " + ids.get(i) + " vs " + ids.get(j));
+        int ultimo = ids.size() - 1;
+        for (int jornada = 1; jornada <= ultimo; jornada++) {
+            for (int i = 0; i < ids.size() / 2; i++) {
+                Integer local = ids.get(i);
+                Integer visitante = ids.get(ultimo - i);
+                if (local == null || visitante == null) {
+                    continue;
                 }
-            }
-        } else if (tipo.equals("ELIMINATORIA")) {
-            if (ids.size() % 2 != 0) {
-                throw new IllegalStateException("La eliminatoria requiere cantidad par de equipos");
-            }
-            for (int i = 0; i < ids.size(); i += 2) {
-                jdbc.update("INSERT INTO partido (torneo_id, local_id, visitante_id, jornada) VALUES (?, ?, ?, ?)",
-                        torneoId, ids.get(i), ids.get(i + 1), 1);
+                if ((jornada + i) % 2 == 0) {
+                    insertarPartido(torneoId, visitante, local, jornada, FasePartido.LIGUILLA);
+                } else {
+                    insertarPartido(torneoId, local, visitante, jornada, FasePartido.LIGUILLA);
+                }
                 total++;
-                System.out.println("Partido creado " + ids.get(i) + " vs " + ids.get(i + 1));
             }
-        } else {
-            throw new UnsupportedOperationException("Formato no soportado: " + tipo);
+            ids.add(1, ids.remove(ultimo));
         }
         return total;
     }
 
-    public void registrarResultado(int partidoId, int golesLocal, int golesVisitante) {
+    private int generarEliminatoria(int torneoId, List<Integer> ids) {
+        if (ids.size() % 2 != 0) {
+            throw new IllegalStateException("La eliminatoria requiere cantidad par de equipos");
+        }
+        int total = 0;
+        for (int i = 0; i < ids.size(); i += 2) {
+            insertarPartido(torneoId, ids.get(i), ids.get(i + 1), 1, FasePartido.ELIMINATORIA);
+            total++;
+        }
+        return total;
+    }
+
+    private void insertarPartido(int torneoId, int localId, int visitanteId, int jornada, FasePartido fase) {
+        repositorio.insertar(torneoId, localId, visitanteId, jornada, fase);
+    }
+
+    @Transactional
+    public void registrarResultado(int torneoId, int partidoId, int golesLocal, int golesVisitante) {
         if (golesLocal < 0 || golesVisitante < 0) {
             throw new IllegalArgumentException("Los goles no pueden ser negativos");
         }
         if (golesLocal > 30 || golesVisitante > 30) {
             throw new IllegalArgumentException("Resultado poco realista (maximo 30 goles)");
         }
-        jdbc.update("UPDATE partido SET goles_local = ?, goles_visitante = ? WHERE id = ?",
-                golesLocal, golesVisitante, partidoId);
+        TorneoResumen torneo = torneos.bloquearTorneo(torneoId);
+        if (!"EN_CURSO".equals(torneo.estado())) {
+            throw new IllegalStateException("El torneo debe estar en curso para guardar resultados");
+        }
+        List<Partido> partidos = cargarPartidos(torneoId);
+        Partido partido = partidos.stream().filter(encuentro -> encuentro.getId() == partidoId)
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("El partido no pertenece a este torneo"));
+        FasePartido fase = partido.getFase();
+        if (partidos.get(partidos.size() - 1).getFase() != fase) {
+            throw new IllegalStateException("La fase ya se cerro al generar los siguientes cruces");
+        }
+        if ((fase == FasePartido.SEMIFINAL || fase == FasePartido.FINAL) && golesLocal == golesVisitante) {
+            throw new IllegalArgumentException("El marcador de esta fase debe incluir un ganador");
+        }
+        repositorio.actualizarResultado(torneoId, partidoId, golesLocal, golesVisitante);
+        if ("LIGA".equals(torneo.tipo())) {
+            avanzarLiguilla(torneoId, fase);
+        }
+    }
+
+    private void avanzarLiguilla(int torneoId, FasePartido fase) {
+        List<Partido> actuales = cargarPartidos(torneoId).stream()
+                .filter(partido -> partido.getFase() == fase)
+                .toList();
+        if (actuales.stream().anyMatch(partido -> !partido.isJugado())) {
+            return;
+        }
+        if (fase == FasePartido.FINAL) {
+            torneos.marcarFinalizado(torneoId);
+            return;
+        }
+        List<FasesLiguilla.Cruce> cruces = fase == FasePartido.LIGUILLA
+                ? FasesLiguilla.clasificar(actuales, equipos.nombresPorTorneo(torneoId), clasificador)
+                : List.of(FasesLiguilla.finalDe(actuales));
+        int jornada = actuales.get(actuales.size() - 1).getJornada() + 1;
+        cruces.forEach(cruce -> insertarPartido(torneoId, cruce.local(), cruce.visitante(), jornada, cruce.fase()));
     }
 }

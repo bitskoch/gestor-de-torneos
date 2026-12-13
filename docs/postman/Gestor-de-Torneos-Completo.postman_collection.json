@@ -1,0 +1,1364 @@
+{
+  "info": {
+    "name": "Gestor de Torneos · Proyecto completo (GET y POST)",
+    "description": "Colección adicional del Gestor de Torneos. Incluye las pantallas MVC y sus formularios, junto con las rutas REST JSON públicas de la Práctica 8.\n\nPreparación:\n1. Inicia Spring Boot y conserva el mismo baseUrl en las solicitudes. Mantén habilitado el gestor de cookies de Postman.\n2. Si necesitas ejecutar POST protegidos, define usuarioWeb y claveWeb como valores locales (o en un entorno privado). Son las credenciales del login web. Ejecuta Sesión y CSRF → 01 → 02 → 03. El request 03 renueva el token después del login.\n3. Para probar solamente los POST públicos de equipos y jugadores, basta ejecutar 03 en una sesión anónima para obtener el token CSRF.\n4. Ajusta torneoId, equipoId y partidoId con los valores de tus datos. Los POST modifican la base, por lo que conviene ejecutar manualmente las solicitudes elegidas. Evita ejecutar toda la colección como secuencia: incluye cierre de sesión y operaciones que dependen del estado del torneo.\n5. Las rutas /api/v1/equipos son GET y responden JSON. Los POST actuales son formularios MVC (x-www-form-urlencoded). Los casos BDD verifican su redirección y evitan confundirla con el 200 de la página de destino.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8083",
+      "type": "string"
+    },
+    {
+      "key": "torneoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "equipoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "partidoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "busqueda",
+      "value": "LOS",
+      "type": "string"
+    },
+    {
+      "key": "usuarioWeb",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "claveWeb",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "csrfToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "nombreTorneo",
+      "value": "Copa Postman",
+      "type": "string"
+    },
+    {
+      "key": "tipoTorneo",
+      "value": "LIGA",
+      "type": "string"
+    },
+    {
+      "key": "maxEquipos",
+      "value": "8",
+      "type": "string"
+    },
+    {
+      "key": "nombreEquipo",
+      "value": "Equipo Postman",
+      "type": "string"
+    },
+    {
+      "key": "escuela",
+      "value": "Computación",
+      "type": "string"
+    },
+    {
+      "key": "nombreJugador",
+      "value": "Jugador Postman",
+      "type": "string"
+    },
+    {
+      "key": "numeroCamiseta",
+      "value": "10",
+      "type": "string"
+    },
+    {
+      "key": "golesLocal",
+      "value": "2",
+      "type": "string"
+    },
+    {
+      "key": "golesVisitante",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Sesión y CSRF",
+      "item": [
+        {
+          "name": "01 · Abrir login y obtener CSRF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Dado que la aplicación está disponible.\nCuando se envía GET /login.\nEntonces el servidor responde HTTP 200.\n\nEjecutar antes de iniciar sesión. Postman guarda JSESSIONID en su gestor de cookies y el script pone el token en csrfToken."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "});",
+                  "pm.test(\"Y muestra la página esperada\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\");",
+                  "    pm.expect(pm.response.text()).to.include(\"Login\");",
+                  "});",
+                  "pm.collectionVariables.unset(\"csrfToken\");",
+                  "pm.test(\"Y el formulario incluye un token CSRF\", function () {",
+                  "    const input = pm.response.text().match(/<input\\b(?=[^>]*\\bname=[\"']_csrf[\"'])[^>]*>/i);",
+                  "    const value = input && input[0].match(/\\bvalue=[\"']([^\"']+)[\"']/i);",
+                  "    pm.expect(value, \"El formulario debe incluir el token\").to.not.be.null;",
+                  "    pm.collectionVariables.set(\"csrfToken\", value[1]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 · Iniciar sesión como organizador",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{usuarioWeb}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{claveWeb}}",
+                  "type": "text"
+                },
+                {
+                  "key": "_csrf",
+                  "value": "{{csrfToken}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Dado el token de 01 y una cuenta web válida.\nCuando se envía POST /login con los datos del formulario.\nEntonces el servidor responde 302 y redirige a /partidos.\n\nUsa credenciales del login web. El token se invalida al iniciar sesión. Ejecuta 03 a continuación. Una redirección a /login?error indica credenciales inválidas."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"csrfToken\")) {",
+                  "    pm.execution.skipRequest();",
+                  "    throw new Error(\"Primero ejecuta el GET de sesión o el GET de equipos para obtener el token CSRF.\");",
+                  "}",
+                  "const obligatorias = [\"usuarioWeb\",\"claveWeb\"];",
+                  "const faltantes = obligatorias.filter(nombre => !String(pm.variables.get(nombre) || \"\").trim());",
+                  "if (faltantes.length) {",
+                  "    console.error(\"Configura antes estas variables: \" + faltantes.join(\", \"));",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 302 y redirige a /partidos\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(302);",
+                  "    const location = pm.response.headers.get(\"Location\") || \"\";",
+                  "    pm.expect(location).to.match(/^(?:https?:\\/\\/[^/]+)?\\/partidos(?:\\?.*)?$/);",
+                  "});",
+                  "pm.collectionVariables.unset(\"csrfToken\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 · Renovar CSRF después del login",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/equipos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "equipos"
+              ]
+            },
+            "description": "Dado que la aplicación está disponible.\nCuando se envía GET /equipos.\nEntonces el servidor responde HTTP 200.\n\nEnvía con el mismo host y con el gestor de cookies habilitado. Este GET también sirve para preparar los POST públicos en una sesión anónima."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "});",
+                  "pm.test(\"Y muestra la página esperada\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\");",
+                  "    pm.expect(pm.response.text()).to.include(\"Registrar equipo\");",
+                  "});",
+                  "pm.collectionVariables.unset(\"csrfToken\");",
+                  "pm.test(\"Y el formulario incluye un token CSRF\", function () {",
+                  "    const input = pm.response.text().match(/<input\\b(?=[^>]*\\bname=[\"']_csrf[\"'])[^>]*>/i);",
+                  "    const value = input && input[0].match(/\\bvalue=[\"']([^\"']+)[\"']/i);",
+                  "    pm.expect(value, \"El formulario debe incluir el token\").to.not.be.null;",
+                  "    pm.collectionVariables.set(\"csrfToken\", value[1]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cerrar sesión",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_csrf",
+                  "value": "{{csrfToken}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "description": "Dado una sesión iniciada y un token vigente.\nCuando se envía POST /logout con los datos del formulario.\nEntonces el servidor responde 302 y redirige a /.\n\nEjecutar al terminar."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"csrfToken\")) {",
+                  "    pm.execution.skipRequest();",
+                  "    throw new Error(\"Primero ejecuta el GET de sesión o el GET de equipos para obtener el token CSRF.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 302 y redirige a /\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(302);",
+                  "    const location = pm.response.headers.get(\"Location\") || \"\";",
+                  "    pm.expect(location).to.match(/^(?:https?:\\/\\/[^/]+)?\\/$/);",
+                  "});",
+                  "pm.collectionVariables.unset(\"csrfToken\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Inicio",
+      "item": [
+        {
+          "name": "Abrir inicio",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "Dado que la aplicación está disponible.\nCuando se envía GET /.\nEntonces el servidor responde HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Torneos",
+      "item": [
+        {
+          "name": "Listar torneos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/torneos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "torneos"
+              ]
+            },
+            "description": "Dado que la aplicación está disponible.\nCuando se envía GET /torneos.\nEntonces el servidor responde HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "});",
+                  "pm.test(\"Y muestra la página esperada\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\");",
+                  "    pm.expect(pm.response.text()).to.include(\"Nuevo torneo\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear torneo",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "nombre",
+                  "value": "{{nombreTorneo}}",
+                  "type": "text"
+                },
+                {
+                  "key": "tipo",
+                  "value": "{{tipoTorneo}}",
+                  "type": "text"
+                },
+                {
+                  "key": "maxEquipos",
+                  "value": "{{maxEquipos}}",
+                  "type": "text"
+                },
+                {
+                  "key": "_csrf",
+                  "value": "{{csrfToken}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/torneos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "torneos"
+              ]
+            },
+            "description": "Dado una sesión de organizador y un cupo entre 2 y 8.\nCuando se envía POST /torneos con los datos del formulario.\nEntonces el servidor responde 302 y redirige a /torneos.\n\nDespués de crear el torneo, vuelve a Listar torneos y copia su ID en torneoId."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"csrfToken\")) {",
+                  "    pm.execution.skipRequest();",
+                  "    throw new Error(\"Primero ejecuta el GET de sesión o el GET de equipos para obtener el token CSRF.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 302 y redirige a /torneos\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(302);",
+                  "    const location = pm.response.headers.get(\"Location\") || \"\";",
+                  "    pm.expect(location).to.match(/^(?:https?:\\/\\/[^/]+)?\\/torneos$/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar resumen de torneo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/torneos/resumen?id={{torneoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "torneos",
+                "resumen"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{torneoId}}"
+                }
+              ]
+            },
+            "description": "Dado que la aplicación está disponible.\nCuando se envía GET /torneos/resumen.\nEntonces el servidor responde HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "});",
+                  "pm.test(\"Y muestra la página esperada\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\");",
+                  "    pm.expect(pm.response.text()).to.include(\"Partidos\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Poner torneo en curso",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "id",
+                  "value": "{{torneoId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "estado",
+                  "value": "EN_CURSO",
+                  "type": "text"
+                },
+                {
+                  "key": "_csrf",
+                  "value": "{{csrfToken}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/torneos/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "torneos",
+                "estado"
+              ]
+            },
+            "description": "Dado una sesión de organizador y un torneo en inscripción con equipos registrados.\nCuando se envía POST /torneos/estado con los datos del formulario.\nEntonces el servidor responde 302 y redirige a /torneos.\n\nInscribir primero a los equipos. Al comenzar, se cierra la inscripción."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"csrfToken\")) {",
+                  "    pm.execution.skipRequest();",
+                  "    throw new Error(\"Primero ejecuta el GET de sesión o el GET de equipos para obtener el token CSRF.\");",
+                  "}",
+                  "const obligatorias = [\"torneoId\"];",
+                  "const faltantes = obligatorias.filter(nombre => !String(pm.variables.get(nombre) || \"\").trim());",
+                  "if (faltantes.length) {",
+                  "    console.error(\"Configura antes estas variables: \" + faltantes.join(\", \"));",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 302 y redirige a /torneos\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(302);",
+                  "    const location = pm.response.headers.get(\"Location\") || \"\";",
+                  "    pm.expect(location).to.match(/^(?:https?:\\/\\/[^/]+)?\\/torneos$/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Equipos y jugadores",
+      "item": [
+        {
+          "name": "Listar equipos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/equipos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "equipos"
+              ]
+            },
+            "description": "Dado que la aplicación está disponible.\nCuando se envía GET /equipos.\nEntonces el servidor responde HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "});",
+                  "pm.test(\"Y muestra la página esperada\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\");",
+                  "    pm.expect(pm.response.text()).to.include(\"Nombre de equipo\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar equipos por nombre",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/equipos/buscar?q={{busqueda}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "equipos",
+                "buscar"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{busqueda}}"
+                }
+              ]
+            },
+            "description": "Dado que la aplicación está disponible.\nCuando se envía GET /equipos/buscar.\nEntonces el servidor responde HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "});",
+                  "pm.test(\"Y muestra la página esperada\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\");",
+                  "    pm.expect(pm.response.text()).to.include(\"Resultados para:\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar equipo",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "nombre",
+                  "value": "{{nombreEquipo}}",
+                  "type": "text"
+                },
+                {
+                  "key": "ciudad",
+                  "value": "{{escuela}}",
+                  "type": "text"
+                },
+                {
+                  "key": "torneoId",
+                  "value": "{{torneoId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "_csrf",
+                  "value": "{{csrfToken}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/equipos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "equipos"
+              ]
+            },
+            "description": "Dado un torneo en inscripción con cupo, un nombre nuevo y un token CSRF vigente.\nCuando se envía POST /equipos con los datos del formulario.\nEntonces el servidor responde 302 y redirige a /equipos.\n\nEl formulario envía la escuela bajo el parámetro ciudad. Para inscribir otro equipo, modifica nombreEquipo. Confirma los IDs con Listar equipos."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"csrfToken\")) {",
+                  "    pm.execution.skipRequest();",
+                  "    throw new Error(\"Primero ejecuta el GET de sesión o el GET de equipos para obtener el token CSRF.\");",
+                  "}",
+                  "const obligatorias = [\"torneoId\"];",
+                  "const faltantes = obligatorias.filter(nombre => !String(pm.variables.get(nombre) || \"\").trim());",
+                  "if (faltantes.length) {",
+                  "    console.error(\"Configura antes estas variables: \" + faltantes.join(\", \"));",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 302 y redirige a /equipos\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(302);",
+                  "    const location = pm.response.headers.get(\"Location\") || \"\";",
+                  "    pm.expect(location).to.match(/^(?:https?:\\/\\/[^/]+)?\\/equipos$/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agregar jugador",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "nombre",
+                  "value": "{{nombreJugador}}",
+                  "type": "text"
+                },
+                {
+                  "key": "dorsal",
+                  "value": "{{numeroCamiseta}}",
+                  "type": "text"
+                },
+                {
+                  "key": "equipoId",
+                  "value": "{{equipoId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "_csrf",
+                  "value": "{{csrfToken}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/equipos/jugadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "equipos",
+                "jugadores"
+              ]
+            },
+            "description": "Dado un equipo existente, un número libre del 1 al 99 y un token CSRF vigente.\nCuando se envía POST /equipos/jugadores con los datos del formulario.\nEntonces el servidor responde 302 y redirige a /equipos."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"csrfToken\")) {",
+                  "    pm.execution.skipRequest();",
+                  "    throw new Error(\"Primero ejecuta el GET de sesión o el GET de equipos para obtener el token CSRF.\");",
+                  "}",
+                  "const obligatorias = [\"equipoId\"];",
+                  "const faltantes = obligatorias.filter(nombre => !String(pm.variables.get(nombre) || \"\").trim());",
+                  "if (faltantes.length) {",
+                  "    console.error(\"Configura antes estas variables: \" + faltantes.join(\", \"));",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 302 y redirige a /equipos\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(302);",
+                  "    const location = pm.response.headers.get(\"Location\") || \"\";",
+                  "    pm.expect(location).to.match(/^(?:https?:\\/\\/[^/]+)?\\/equipos$/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Partidos",
+      "item": [
+        {
+          "name": "Listar encuentros",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/partidos?torneoId={{torneoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "partidos"
+              ],
+              "query": [
+                {
+                  "key": "torneoId",
+                  "value": "{{torneoId}}"
+                }
+              ]
+            },
+            "description": "Dado que la aplicación está disponible.\nCuando se envía GET /partidos.\nEntonces el servidor responde HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "});",
+                  "pm.test(\"Y muestra la página esperada\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\");",
+                  "    pm.expect(pm.response.text()).to.include(\"Partidos / Fixture\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generar fixture",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "torneoId",
+                  "value": "{{torneoId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "_csrf",
+                  "value": "{{csrfToken}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/partidos/generar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "partidos",
+                "generar"
+              ]
+            },
+            "description": "Dado una sesión de organizador y un torneo LIGA en curso con al menos dos equipos.\nCuando se envía POST /partidos/generar con los datos del formulario.\nEntonces el servidor responde 302 y redirige a /partidos con el torneo indicado.\n\nDespués, consulta los encuentros. En la web, el campo oculto partidoId de cada formulario identifica el encuentro. También puedes buscar name=\"partidoId\" en el HTML de Listar encuentros."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"csrfToken\")) {",
+                  "    pm.execution.skipRequest();",
+                  "    throw new Error(\"Primero ejecuta el GET de sesión o el GET de equipos para obtener el token CSRF.\");",
+                  "}",
+                  "const obligatorias = [\"torneoId\"];",
+                  "const faltantes = obligatorias.filter(nombre => !String(pm.variables.get(nombre) || \"\").trim());",
+                  "if (faltantes.length) {",
+                  "    console.error(\"Configura antes estas variables: \" + faltantes.join(\", \"));",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 302 y redirige a /partidos con el torneo indicado\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(302);",
+                  "    const location = pm.response.headers.get(\"Location\") || \"\";",
+                  "    pm.expect(location).to.match(/^(?:https?:\\/\\/[^/]+)?\\/partidos\\?torneoId=\\d+$/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar resultado",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "torneoId",
+                  "value": "{{torneoId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "partidoId",
+                  "value": "{{partidoId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "golesLocal",
+                  "value": "{{golesLocal}}",
+                  "type": "text"
+                },
+                {
+                  "key": "golesVisitante",
+                  "value": "{{golesVisitante}}",
+                  "type": "text"
+                },
+                {
+                  "key": "_csrf",
+                  "value": "{{csrfToken}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/partidos/resultado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "partidos",
+                "resultado"
+              ]
+            },
+            "description": "Dado una sesión de organizador, un encuentro de la fase activa y dos marcadores enteros de 0 a 30.\nCuando se envía POST /partidos/resultado con los datos del formulario.\nEntonces el servidor responde 302 y redirige a /partidos con el torneo indicado.\n\nPuede crear la fase siguiente al guardar el último marcador de la fase. En semifinales o final se requiere un ganador."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"csrfToken\")) {",
+                  "    pm.execution.skipRequest();",
+                  "    throw new Error(\"Primero ejecuta el GET de sesión o el GET de equipos para obtener el token CSRF.\");",
+                  "}",
+                  "const obligatorias = [\"torneoId\",\"partidoId\"];",
+                  "const faltantes = obligatorias.filter(nombre => !String(pm.variables.get(nombre) || \"\").trim());",
+                  "if (faltantes.length) {",
+                  "    console.error(\"Configura antes estas variables: \" + faltantes.join(\", \"));",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 302 y redirige a /partidos con el torneo indicado\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(302);",
+                  "    const location = pm.response.headers.get(\"Location\") || \"\";",
+                  "    pm.expect(location).to.match(/^(?:https?:\\/\\/[^/]+)?\\/partidos\\?torneoId=\\d+$/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Clasificación",
+      "item": [
+        {
+          "name": "Consultar tabla de posiciones",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clasificacion?torneoId={{torneoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clasificacion"
+              ],
+              "query": [
+                {
+                  "key": "torneoId",
+                  "value": "{{torneoId}}"
+                }
+              ]
+            },
+            "description": "Dado que la aplicación está disponible.\nCuando se envía GET /clasificacion.\nEntonces el servidor responde HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "});",
+                  "pm.test(\"Y muestra la página esperada\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\");",
+                  "    pm.expect(pm.response.text()).to.include(\"Tabla de posiciones\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "API REST JSON · Práctica 8",
+      "item": [
+        {
+          "name": "Listar equipos inscritos (JSON)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/equipos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "equipos"
+              ]
+            },
+            "description": "Dado que la aplicación está disponible.\nCuando se envía GET /api/v1/equipos.\nEntonces la API responde con HTTP 200 y un arreglo JSON."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "});",
+                  "pm.test(\"Y devuelve una lista JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Y cada equipo incluye ID, nombre, escuela y torneo\", function () {",
+                  "    pm.response.json().forEach(equipo => {",
+                  "        pm.expect(equipo).to.have.all.keys(\"id\", \"nombre\", \"escuela\", \"torneoId\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar equipos por nombre (JSON)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/equipos?q={{busqueda}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "equipos"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{busqueda}}"
+                }
+              ]
+            },
+            "description": "Dado que la aplicación está disponible.\nCuando se envía GET /api/v1/equipos.\nEntonces la API responde con HTTP 200 y un arreglo JSON."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "});",
+                  "pm.test(\"Y devuelve una lista JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Y los nombres devueltos coinciden con la búsqueda\", function () {",
+                  "    const q = pm.variables.get(\"busqueda\").toLowerCase();",
+                  "    pm.response.json().forEach(equipo => pm.expect(equipo.nombre.toLowerCase()).to.include(q));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar jugadores del equipo (JSON)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/equipos/{{equipoId}}/jugadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "equipos",
+                "{{equipoId}}",
+                "jugadores"
+              ]
+            },
+            "description": "Dado que la aplicación está disponible.\nCuando se envía GET /api/v1/equipos/{{equipoId}}/jugadores.\nEntonces la API responde con HTTP 200 y un arreglo JSON."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "});",
+                  "pm.test(\"Y devuelve una lista JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Y cada jugador pertenece al equipo indicado\", function () {",
+                  "    pm.response.json().forEach(jugador => {",
+                  "        pm.expect(jugador.equipoId).to.equal(Number(pm.variables.get(\"equipoId\")));",
+                  "        pm.expect(Number.isInteger(jugador.dorsal)).to.be.true;",
+                  "        pm.expect(jugador.dorsal).to.be.within(1, 99);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar jugadores de un equipo inexistente (JSON)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/equipos/0/jugadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "equipos",
+                "0",
+                "jugadores"
+              ]
+            },
+            "description": "Dado que el ID 0 no corresponde a un equipo.\nCuando se envía GET /api/v1/equipos/0/jugadores.\nEntonces el servidor responde HTTP 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entonces devuelve HTTP 404\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

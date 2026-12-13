@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Gestor de Torneos (SPA)</title>
+  <link rel="stylesheet" href="/app/fase-final.css"/>
+  <style>
+    :root { --azul: #12355b; --mostaza: #ffb400; }
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #1d2733; }
+    header { background: var(--azul); color: #fff; padding: .8rem 1.2rem; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+    header h1 { font-size: 1.1rem; margin: 0 auto 0 0; }
+    nav button, .btn { background: #fff; color: var(--azul); border: 0; border-radius: 4px; padding: .4rem .8rem; cursor: pointer; }
+    nav button.activo { background: var(--mostaza); font-weight: 600; }
+    main { max-width: 960px; margin: 1rem auto; padding: 0 1rem; }
+    section { background: #fff; border-radius: 6px; padding: 1rem; margin-bottom: 1rem; box-shadow: 0 1px 3px #0002; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #d5dbe1; padding: .35rem .5rem; text-align: left; }
+    input, select, button { font: inherit; padding: .3rem .5rem; margin: .15rem; }
+    #mensaje { padding: .6rem 1rem; border-radius: 4px; margin-bottom: 1rem; display: none; }
+    #mensaje.ok { display: block; background: #d9f2e0; }
+    #mensaje.error { display: block; background: #fbdcdc; }
+    .plantel { margin: .35rem 0; padding-left: 1.3rem; }
+    .plantel li + li { margin-top: .25rem; }
+    .oculto { display: none; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Gestor de Torneos · SPA</h1>
+  <nav>
+    <button data-vista="torneos" class="activo">Torneos</button>
+    <button data-vista="equipos">Equipos</button>
+    <button data-vista="partidos">Partidos</button>
+    <button data-vista="clasificacion">Resultados</button>
+  </nav>
+  <span id="usuario">Visitante</span>
+  <button class="btn" id="btnSesion">Iniciar sesión</button>
+</header>
+<main>
+  <div id="mensaje" role="status"></div>
+
+  <section id="panelLogin" class="oculto">
+    <h2>Iniciar sesión (JWT)</h2>
+    <input id="loginUsuario" placeholder="Usuario" autocomplete="username"/>
+    <input id="loginClave" type="password" placeholder="Clave" autocomplete="current-password"/>
+    <button id="btnLogin">Ingresar</button>
+  </section>
+
+  <section id="vista-torneos">
+    <h2>Torneos</h2>
+    <table><thead><tr><th>ID</th><th>Nombre</th><th>Tipo</th><th>Estado</th><th>Máx.</th><th>Acciones</th></tr></thead>
+      <tbody id="tablaTorneos"></tbody></table>
+    <div id="formTorneo" class="oculto">
+      <h3>Nuevo torneo (organizador)</h3>
+      <input id="tNombre" placeholder="Nombre"/>
+      <select id="tTipo"><option>LIGA</option><option>ELIMINATORIA</option></select>
+      <input id="tMax" type="number" min="2" max="8" value="8"/>
+      <button id="btnCrearTorneo">Crear</button>
+    </div>
+  </section>
+
+  <section id="vista-equipos" class="oculto">
+    <h2>Equipos</h2>
+    <input id="qEquipo" placeholder="Buscar por nombre"/>
+    <button id="btnBuscar">Buscar</button>
+    <table><thead><tr><th>ID</th><th>Nombre</th><th>Escuela</th><th>Torneo</th><th>Jugadores</th></tr></thead>
+      <tbody id="tablaEquipos"></tbody></table>
+    <h3>Inscribir equipo</h3>
+    <input id="eNombre" placeholder="Nombre del equipo"/>
+    <input id="eEscuela" placeholder="Escuela"/>
+    <select id="eTorneo"></select>
+    <button id="btnInscribir">Inscribir</button>
+    <h3>Agregar jugador</h3>
+    <input id="jNombre" placeholder="Nombre del jugador"/>
+    <input id="jDorsal" type="number" min="1" max="99" placeholder="Dorsal"/>
+    <input id="jEquipo" type="number" min="1" placeholder="ID del equipo"/>
+    <button id="btnJugador">Agregar</button>
+  </section>
+
+  <section id="vista-partidos" class="oculto">
+    <h2>Partidos</h2>
+    <select id="pTorneo"></select>
+    <button id="btnVerPartidos">Ver</button>
+    <button id="btnGenerar" class="oculto">Generar fixture</button>
+    <table><thead><tr><th>Fase</th><th>Jornada</th><th>Local</th><th>Visitante</th><th>Resultado</th><th>Registrar</th></tr></thead>
+      <tbody id="tablaPartidos"></tbody></table>
+  </section>
+
+  <section id="vista-clasificacion" class="oculto">
+    <h2>Resultados</h2>
+    <select id="cTorneo"></select>
+    <button id="btnVerTabla">Ver</button>
+    <div id="faseFinal" class="fase-final" aria-labelledby="tituloFaseFinal">
+      <h3 id="tituloFaseFinal">Recorrido del torneo</h3>
+      <p id="campeon" class="campeon" hidden></p>
+      <p id="fasePendiente">Los encuentros aparecerán cuando se genere el fixture.</p>
+      <div id="llaveFinal" class="llave-final"></div>
+    </div>
+    <h3>Tabla de posiciones</h3>
+    <table><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead>
+      <tbody id="tablaPosiciones"></tbody></table>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const API = '/api/v1';
+  const $ = (id) => document.getElementById(id);
+  const estado = { token: null, usuario: null, torneos: [] };
+
+  try { estado.token = sessionStorage.getItem('jwt'); estado.usuario = sessionStorage.getItem('jwtUsuario'); } catch (e) { /* sin storage */ }
+
+  function esOrganizador() { return !!estado.token; }
+
+  function aviso(texto, tipo) {
+    const m = $('mensaje');
+    m.textContent = texto;
+    m.className = tipo;
+  }
+
+  async function api(metodo, ruta, cuerpo) {
+    const cabeceras = { 'Accept': 'application/json' };
+    if (cuerpo !== undefined) { cabeceras['Content-Type'] = 'application/json'; }
+    if (estado.token) { cabeceras['Authorization'] = 'Bearer ' + estado.token; }
+    const resp = await fetch(API + ruta, { method: metodo, headers: cabeceras,
+      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
+    let datos = null;
+    const texto = await resp.text();
+    if (texto) { try { datos = JSON.parse(texto); } catch (e) { datos = { message: texto }; } }
+    if (resp.status === 401 && estado.token) { cerrarSesion(); }
+    if (!resp.ok) {
+      const motivo = resp.status === 401 ? 'Necesitas iniciar sesión como organizador'
+        : resp.status === 403 ? 'No tienes permiso para esta operación'
+        : (datos && datos.message) || ('Error ' + resp.status);
+      throw new Error(motivo);
+    }
+    return datos;
+  }
+
+  function celda(fila, texto) {
+    const td = document.createElement('td');
+    td.textContent = texto === null || texto === undefined ? '' : String(texto);
+    fila.appendChild(td);
+    return td;
+  }
+  function vaciar(id) { const e = $(id); while (e.firstChild) { e.removeChild(e.firstChild); } return e; }
+  function boton(texto, accion) {
+    const b = document.createElement('button');
+    b.textContent = texto;
+    b.addEventListener('click', accion);
+    return b;
+  }
+  function llenarSelect(id) {
+    const s = vaciar(id);
+    estado.torneos.forEach((t) => {
+      const o = document.createElement('option');
+      o.value = t.id;
+      o.textContent = t.id + ' · ' + t.nombre;
+      s.appendChild(o);
+    });
+  }
+  async function ejecutar(tarea, exito) {
+    try { await tarea(); if (exito) { aviso(exito, 'ok'); } }
+    catch (e) { aviso(e.message, 'error'); }
+  }
+
+  function mostrarVista(nombre) {
+    ['torneos', 'equipos', 'partidos', 'clasificacion'].forEach((v) => {
+      $('vista-' + v).classList.toggle('oculto', v !== nombre);
+    });
+    document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('activo', b.dataset.vista === nombre));
+    if (nombre === 'torneos') { return cargarTorneos(); }
+    if (nombre === 'equipos') { return cargarEquipos(); }
+    if (nombre === 'partidos') { return cargarPartidos(); }
+    return cargarClasificacion();
+  }
+
+  function pintarSesion() {
+    $('usuario').textContent = estado.token ? (estado.usuario + ' (organizador)') : 'Visitante';
+    $('btnSesion').textContent = estado.token ? 'Cerrar sesión' : 'Iniciar sesión';
+    $('formTorneo').classList.toggle('oculto', !esOrganizador());
+    $('btnGenerar').classList.toggle('oculto', !esOrganizador());
+  }
+
+  async function cargarTorneos() {
+    await ejecutar(async () => {
+      estado.torneos = await api('GET', '/torneos');
+      const cuerpo = vaciar('tablaTorneos');
+      estado.torneos.forEach((t) => {
+        const fila = document.createElement('tr');
+        [t.id, t.nombre, t.tipo, t.estado, t.maxEquipos].forEach((v) => celda(fila, v));
+        const acciones = document.createElement('td');
+        acciones.appendChild(boton('Resumen', () => ejecutar(async () => {
+          const r = await api('GET', '/torneos/' + t.id + '/resumen');
+          aviso(r.resumen, 'ok');
+        })));
+        if (esOrganizador() && t.estado === 'INSCRIPCION') {
+          acciones.appendChild(boton('Poner EN_CURSO', () => ejecutar(async () => {
+            await api('POST', '/torneos/' + t.id + '/estado', { estado: 'EN_CURSO' });
+            await cargarTorneos();
+          }, 'Torneo en curso')));
+        }
+        fila.appendChild(acciones);
+        cuerpo.appendChild(fila);
+      });
+      ['eTorneo', 'pTorneo', 'cTorneo'].forEach(llenarSelect);
+    });
+  }
+
+  async function cargarEquipos() {
+    await ejecutar(async () => {
+      if (estado.torneos.length === 0) { estado.torneos = await api('GET', '/torneos'); }
+      ['eTorneo', 'pTorneo', 'cTorneo'].forEach(llenarSelect);
+      const q = $('qEquipo').value.trim();
+      const equipos = await api('GET', '/equipos' + (q ? '?q=' + encodeURIComponent(q) : ''));
+      const cuerpo = vaciar('tablaEquipos');
+      for (const e of equipos) {
+        const fila = document.createElement('tr');
+        [e.id, e.nombre, e.escuela, e.torneoId].forEach((v) => celda(fila, v));
+        const td = celda(fila, '');
+        const lista = document.createElement('ul');
+        lista.id = 'plantel-' + e.id;
+        lista.className = 'plantel';
+        lista.hidden = true;
+        const verPlantel = boton('Ver plantel', async () => {
+          if (!lista.hidden) {
+            lista.hidden = true;
+            verPlantel.textContent = 'Ver plantel';
+            verPlantel.setAttribute('aria-expanded', 'false');
+            return;
+          }
+          verPlantel.disabled = true;
+          await ejecutar(async () => {
+            const jugadores = await api('GET', '/equipos/' + e.id + '/jugadores');
+            const nombres = jugadores.map((j) => 'N.º ' + j.dorsal + ' · ' + j.nombre);
+            const filas = (nombres.length ? nombres : ['Sin jugadores']).map((nombre) => {
+              const item = document.createElement('li');
+              item.textContent = nombre;
+              return item;
+            });
+            lista.replaceChildren(...filas);
+            lista.hidden = false;
+            verPlantel.textContent = 'Ocultar plantel';
+            verPlantel.setAttribute('aria-expanded', 'true');
+          });
+          verPlantel.disabled = false;
+        });
+        verPlantel.setAttribute('aria-controls', lista.id);
+        verPlantel.setAttribute('aria-expanded', 'false');
+        td.append(verPlantel, lista);
+        cuerpo.appendChild(fila);
+      }
+    });
+  }
+
+  async function cargarPartidos() {
+    await ejecutar(async () => {
+      if (estado.torneos.length === 0) { estado.torneos = await api('GET', '/torneos'); ['eTorneo', 'pTorneo', 'cTorneo'].forEach(llenarSelect); }
+      const id = $('pTorneo').value;
+      if (!id) { return; }
+      const partidos = await api('GET', '/torneos/' + id + '/partidos');
+      const cuerpo = vaciar('tablaPartidos');
+      const ultimaFase = partidos.length ? partidos[partidos.length - 1].fase : null;
+      partidos.forEach((p) => {
+        const fila = document.createElement('tr');
+        [p.fase, p.jornada, p.localNombre, p.visitanteNombre,
+          p.jugado ? (p.golesLocal + ' - ' + p.golesVisitante) : 'Pendiente'].forEach((v) => celda(fila, v));
+        const td = celda(fila, '');
+        if (esOrganizador() && !p.jugado && p.fase === ultimaFase) {
+          const gl = document.createElement('input'); gl.type = 'number'; gl.min = 0; gl.max = 30; gl.style.width = '4rem';
+          const gv = document.createElement('input'); gv.type = 'number'; gv.min = 0; gv.max = 30; gv.style.width = '4rem';
+          td.appendChild(gl); td.appendChild(gv);
+          td.appendChild(boton('Guardar', () => ejecutar(async () => {
+            await api('POST', '/torneos/' + id + '/partidos/' + p.id + '/resultado',
+              { golesLocal: Number(gl.value), golesVisitante: Number(gv.value) });
+            await cargarPartidos();
+          }, 'Resultado guardado')));
+        }
+        cuerpo.appendChild(fila);
+      });
+    });
+  }
+
+  async function cargarClasificacion() {
+    await ejecutar(async () => {
+      if (estado.torneos.length === 0) { estado.torneos = await api('GET', '/torneos'); ['eTorneo', 'pTorneo', 'cTorneo'].forEach(llenarSelect); }
+      const id = $('cTorneo').value;
+      if (!id) { return; }
+      const ruta = '/torneos/' + id;
+      const [r, partidos] = await Promise.all([
+        api('GET', ruta + '/clasificacion'),
+        api('GET', ruta + '/partidos')
+      ]);
+      const cuerpo = vaciar('tablaPosiciones');
+      r.tabla.forEach((f, i) => {
+        const fila = document.createElement('tr');
+        [i + 1, f.equipo, f.pj, f.pg, f.pe, f.pp, f.gf, f.gc, f.diferencia, f.puntos].forEach((v) => celda(fila, v));
+        cuerpo.appendChild(fila);
+      });
+      pintarRecorrido(r.semifinales, r.finalLiguilla, partidos);
+    });
+  }
+
+  function pintarRecorrido(semifinales, final, partidos) {
+    const llave = vaciar('llaveFinal');
+    $('fasePendiente').hidden = partidos.length > 0;
+    const ganador = final?.ganadorNombre;
+    $('campeon').hidden = !ganador;
+    $('campeon').textContent = ganador ? 'Campeón · ' + ganador : '';
+
+    if (final || semifinales.length) {
+      llave.appendChild(ronda('Final', [final], 'ronda-final'));
+    }
+    if (semifinales.length) {
+      llave.appendChild(ronda('Semifinales', semifinales, 'ronda-semifinales'));
+    }
+    for (const [fase, titulo] of [['ELIMINATORIA', 'Eliminatoria'], ['LIGUILLA', 'Liguilla']]) {
+      const jornadas = new Map();
+      partidos.filter((partido) => partido.fase === fase).forEach((partido) => {
+        if (!jornadas.has(partido.jornada)) { jornadas.set(partido.jornada, []); }
+        jornadas.get(partido.jornada).push(partido);
+      });
+      [...jornadas.keys()].sort((a, b) => b - a).forEach((jornada) => {
+        llave.appendChild(ronda(titulo + ' · Jornada ' + jornada, jornadas.get(jornada)));
+      });
+    }
+  }
+
+  function ronda(titulo, partidos, clase = '') {
+    const bloque = document.createElement('div');
+    bloque.className = 'ronda ' + clase;
+    const encabezado = document.createElement('h4');
+    encabezado.textContent = titulo;
+    const cruces = document.createElement('div');
+    cruces.className = 'cruces';
+    partidos.forEach((partido) => cruces.appendChild(tarjetaCruce(partido)));
+    bloque.append(encabezado, cruces);
+    return bloque;
+  }
+
+  function tarjetaCruce(partido) {
+    const tarjeta = document.createElement('div');
+    tarjeta.className = 'cruce';
+    const equipos = [
+      [partido?.localNombre, partido?.golesLocal, partido?.golesVisitante],
+      [partido?.visitanteNombre, partido?.golesVisitante, partido?.golesLocal]
+    ];
+    equipos.forEach(([nombre, goles, golesRival], i) => {
+      const fila = document.createElement('div');
+      fila.className = 'equipo-cruce';
+      const equipo = document.createElement('span');
+      equipo.textContent = nombre || (partido ? 'Por definir' : 'Ganador de semifinal ' + (i + 1));
+      const marcador = document.createElement('strong');
+      marcador.textContent = goles ?? '—';
+      if (partido?.jugado && goles > golesRival) {
+        fila.classList.add('equipo-ganador');
+        marcador.setAttribute('aria-label', goles + ' goles, ganador');
+      }
+      fila.append(equipo, marcador);
+      tarjeta.appendChild(fila);
+    });
+    return tarjeta;
+  }
+
+  async function iniciarSesion() {
+    await ejecutar(async () => {
+      const r = await api('POST', '/auth/login', { username: $('loginUsuario').value, password: $('loginClave').value });
+      estado.token = r.token;
+      estado.usuario = $('loginUsuario').value;
+      try { sessionStorage.setItem('jwt', r.token); sessionStorage.setItem('jwtUsuario', estado.usuario); } catch (e) { /* sin storage */ }
+      $('loginClave').value = '';
+      $('panelLogin').classList.add('oculto');
+      pintarSesion();
+      await cargarTorneos();
+    }, 'Sesión iniciada');
+  }
+  function cerrarSesion() {
+    estado.token = null; estado.usuario = null;
+    try { sessionStorage.removeItem('jwt'); sessionStorage.removeItem('jwtUsuario'); } catch (e) { /* sin storage */ }
+    pintarSesion();
+  }
+
+  document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => mostrarVista(b.dataset.vista)));
+  $('btnSesion').addEventListener('click', () => {
+    if (estado.token) { cerrarSesion(); cargarTorneos(); } else { $('panelLogin').classList.toggle('oculto'); }
+  });
+  $('btnLogin').addEventListener('click', iniciarSesion);
+  $('btnCrearTorneo').addEventListener('click', () => ejecutar(async () => {
+    await api('POST', '/torneos', { nombre: $('tNombre').value, tipo: $('tTipo').value, maxEquipos: Number($('tMax').value) });
+    $('tNombre').value = '';
+    await cargarTorneos();
+  }, 'Torneo creado'));
+  $('btnBuscar').addEventListener('click', cargarEquipos);
+  $('btnInscribir').addEventListener('click', () => ejecutar(async () => {
+    await api('POST', '/equipos', { nombre: $('eNombre').value, escuela: $('eEscuela').value, torneoId: Number($('eTorneo').value) });
+    $('eNombre').value = ''; $('eEscuela').value = '';
+    await cargarEquipos();
+  }, 'Equipo inscrito'));
+  $('btnJugador').addEventListener('click', () => ejecutar(async () => {
+    await api('POST', '/equipos/' + Number($('jEquipo').value) + '/jugadores',
+      { nombre: $('jNombre').value, dorsal: Number($('jDorsal').value) });
+    $('jNombre').value = ''; $('jDorsal').value = '';
+  }, 'Jugador agregado'));
+  $('btnVerPartidos').addEventListener('click', cargarPartidos);
+  $('btnGenerar').addEventListener('click', () => ejecutar(async () => {
+    const r = await api('POST', '/torneos/' + $('pTorneo').value + '/partidos/generar');
+    await cargarPartidos();
+    aviso('Fixture listo: ' + r.partidos + ' partidos', 'ok');
+  }));
+  $('btnVerTabla').addEventListener('click', cargarClasificacion);
+
+  pintarSesion();
+  mostrarVista('torneos');
+})();
+</script>
+</body>
+</html>
