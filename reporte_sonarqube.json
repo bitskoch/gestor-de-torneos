@@ -1,48 +1,47 @@
 ﻿{
     "component":  {
                       "key":  "gestor-de-torneos",
-                      "name":  "gestor-de-torneos",
-                      "description":  "Sistema de gestion de torneos deportivos (Ingenieria de Software II)",
+                      "name":  "Gestion de Torneos",
                       "qualifier":  "TRK",
                       "measures":  [
                                        {
                                            "metric":  "coverage",
-                                           "value":  "30.6",
+                                           "value":  "82.6",
                                            "bestValue":  false
                                        },
                                        {
                                            "metric":  "bugs",
-                                           "value":  "8",
+                                           "value":  "1",
                                            "bestValue":  false
                                        },
                                        {
                                            "metric":  "reliability_rating",
-                                           "value":  "3.0",
+                                           "value":  "4.0",
                                            "bestValue":  false
                                        },
                                        {
                                            "metric":  "code_smells",
-                                           "value":  "6",
+                                           "value":  "9",
                                            "bestValue":  false
                                        },
                                        {
                                            "metric":  "duplicated_lines_density",
-                                           "value":  "0.0",
-                                           "bestValue":  true
+                                           "value":  "0.8",
+                                           "bestValue":  false
                                        },
                                        {
                                            "metric":  "security_rating",
-                                           "value":  "3.0",
-                                           "bestValue":  false
+                                           "value":  "1.0",
+                                           "bestValue":  true
                                        },
                                        {
                                            "metric":  "ncloc",
-                                           "value":  "690"
+                                           "value":  "1584"
                                        },
                                        {
                                            "metric":  "vulnerabilities",
-                                           "value":  "2",
-                                           "bestValue":  false
+                                           "value":  "0",
+                                           "bestValue":  true
                                        },
                                        {
                                            "metric":  "sqale_rating",
