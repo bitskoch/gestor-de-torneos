@@ -1,6 +1,6 @@
 package com.torneos.usuario;
 
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.torneos.usuario.modelo.Usuario;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -11,32 +11,29 @@ import org.springframework.stereotype.Service;
 @Service
 public class UsuarioService implements UserDetailsService {
 
-    private final JdbcTemplate jdbc;
+    private static final String ROL_ORGANIZADOR = "ORGANIZADOR";
+
+    private final UsuarioRepository repositorio;
     private final PasswordEncoder passwordEncoder;
 
-    public UsuarioService(JdbcTemplate jdbc, PasswordEncoder passwordEncoder) {
-        this.jdbc = jdbc;
+    public UsuarioService(UsuarioRepository repositorio, PasswordEncoder passwordEncoder) {
+        this.repositorio = repositorio;
         this.passwordEncoder = passwordEncoder;
     }
 
     @Override
     public UserDetails loadUserByUsername(String username) {
-        return jdbc.query("SELECT username, password, rol FROM usuario WHERE username = ?",
-                (rs, row) -> User.withUsername(rs.getString("username"))
-                        .password(rs.getString("password"))
-                        .roles(rs.getString("rol"))
-                        .build(), username)
-                .stream()
-                .findFirst()
+        Usuario usuario = repositorio.buscarPorUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
+        return User.withUsername(usuario.getUsername())
+                .password(usuario.getPassword())
+                .roles(usuario.getRol())
+                .build();
     }
 
     public void crearOrganizadorSiFalta(String username, String password) {
-        Integer registrados = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM usuario WHERE username = ?", Integer.class, username);
-        if (registrados == 0) {
-            jdbc.update("INSERT INTO usuario (username, password, rol) VALUES (?, ?, ?)",
-                    username, passwordEncoder.encode(password), "ORGANIZADOR");
+        if (!repositorio.existe(username)) {
+            repositorio.insertar(username, passwordEncoder.encode(password), ROL_ORGANIZADOR);
         }
     }
 }
