@@ -1,9 +1,9 @@
 package com.torneos.partido;
 
 import com.torneos.equipo.EquipoApi;
+import com.torneos.partido.modelo.Partido;
 import com.torneos.torneo.TorneoApi;
 import com.torneos.torneo.TorneoResumen;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,33 +15,33 @@ import java.util.Map;
 @Service
 public class FixtureService implements PartidoApi {
 
-    private final JdbcTemplate jdbc;
+    private final PartidoRepository repositorio;
     private final TorneoApi torneos;
     private final EquipoApi equipos;
     private final ClasificadorLiguilla clasificador;
 
-    public FixtureService(JdbcTemplate jdbc, TorneoApi torneos, EquipoApi equipos, ClasificadorLiguilla clasificador) {
-        this.jdbc = jdbc;
+    public FixtureService(PartidoRepository repositorio, TorneoApi torneos, EquipoApi equipos,
+                          ClasificadorLiguilla clasificador) {
+        this.repositorio = repositorio;
         this.torneos = torneos;
         this.equipos = equipos;
         this.clasificador = clasificador;
     }
 
+    /** Interfaz publica del modulo: expone solo la vista PartidoResumen, nunca la entidad. */
     @Override
-    public List<Partido> listarPartidos(int torneoId) {
+    public List<PartidoResumen> listarPartidos(int torneoId) {
+        return cargarPartidos(torneoId).stream().map(PartidoResumen::de).toList();
+    }
+
+    private List<Partido> cargarPartidos(int torneoId) {
         Map<Integer, String> nombres = equipos.nombresPorTorneo(torneoId);
-        return jdbc.query(
-                "SELECT id, torneo_id, local_id, visitante_id, goles_local, goles_visitante, jornada, fase "
-                        + "FROM partido WHERE torneo_id = ? ORDER BY jornada, id",
-                (rs, i) -> {
-                    Partido p = new Partido(rs.getInt("id"), rs.getInt("torneo_id"), rs.getInt("local_id"),
-                            rs.getInt("visitante_id"), rs.getObject("goles_local", Integer.class),
-                            rs.getObject("goles_visitante", Integer.class), rs.getInt("jornada"),
-                            FasePartido.valueOf(rs.getString("fase")));
-                    p.setLocalNombre(nombres.get(p.getLocalId()));
-                    p.setVisitanteNombre(nombres.get(p.getVisitanteId()));
-                    return p;
-                }, torneoId);
+        List<Partido> partidos = repositorio.listarPorTorneo(torneoId);
+        partidos.forEach(p -> {
+            p.setLocalNombre(nombres.get(p.getLocalId()));
+            p.setVisitanteNombre(nombres.get(p.getVisitanteId()));
+        });
+        return partidos;
     }
 
     @Transactional
@@ -50,8 +50,7 @@ public class FixtureService implements PartidoApi {
         if (!"EN_CURSO".equals(torneo.estado())) {
             throw new IllegalStateException("El torneo debe estar EN_CURSO para generar el fixture");
         }
-        Integer existentes = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM partido WHERE torneo_id = ?", Integer.class, torneoId);
+        int existentes = repositorio.contarPorTorneo(torneoId);
         if (existentes > 0) {
             return existentes;
         }
@@ -107,8 +106,7 @@ public class FixtureService implements PartidoApi {
     }
 
     private void insertarPartido(int torneoId, int localId, int visitanteId, int jornada, FasePartido fase) {
-        jdbc.update("INSERT INTO partido (torneo_id, local_id, visitante_id, jornada, fase) VALUES (?, ?, ?, ?, ?)",
-                torneoId, localId, visitanteId, jornada, fase.name());
+        repositorio.insertar(torneoId, localId, visitanteId, jornada, fase);
     }
 
     @Transactional
@@ -123,7 +121,7 @@ public class FixtureService implements PartidoApi {
         if (!"EN_CURSO".equals(torneo.estado())) {
             throw new IllegalStateException("El torneo debe estar en curso para guardar resultados");
         }
-        List<Partido> partidos = listarPartidos(torneoId);
+        List<Partido> partidos = cargarPartidos(torneoId);
         Partido partido = partidos.stream().filter(encuentro -> encuentro.getId() == partidoId)
                 .findFirst().orElseThrow(() -> new IllegalArgumentException("El partido no pertenece a este torneo"));
         FasePartido fase = partido.getFase();
@@ -133,16 +131,14 @@ public class FixtureService implements PartidoApi {
         if ((fase == FasePartido.SEMIFINAL || fase == FasePartido.FINAL) && golesLocal == golesVisitante) {
             throw new IllegalArgumentException("El marcador de esta fase debe incluir un ganador");
         }
-        jdbc.update(
-                "UPDATE partido SET goles_local = ?, goles_visitante = ? WHERE id = ? AND torneo_id = ?",
-                golesLocal, golesVisitante, partidoId, torneoId);
+        repositorio.actualizarResultado(torneoId, partidoId, golesLocal, golesVisitante);
         if ("LIGA".equals(torneo.tipo())) {
             avanzarLiguilla(torneoId, fase);
         }
     }
 
     private void avanzarLiguilla(int torneoId, FasePartido fase) {
-        List<Partido> actuales = listarPartidos(torneoId).stream()
+        List<Partido> actuales = cargarPartidos(torneoId).stream()
                 .filter(partido -> partido.getFase() == fase)
                 .toList();
         if (actuales.stream().anyMatch(partido -> !partido.isJugado())) {

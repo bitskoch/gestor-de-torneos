@@ -1,6 +1,6 @@
 package com.torneos.clasificacion;
 
-import com.torneos.partido.Partido;
+import com.torneos.clasificacion.modelo.ResultadoPartido;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -15,17 +15,17 @@ public final class TablaPosiciones {
 
     private TablaPosiciones() {}
 
-    public static List<FilaPosicion> ordenar(List<Partido> partidos, Map<Integer, String> nombres) {
+    public static List<FilaPosicion> ordenar(List<ResultadoPartido> partidos, Map<Integer, String> nombres) {
         Map<Integer, FilaPosicion> tabla = new LinkedHashMap<>();
         nombres.forEach((id, nombre) -> tabla.put(id, new FilaPosicion(id, nombre)));
-        for (Partido p : partidos) {
-            if (p.getGolesLocal() == null || p.getGolesVisitante() == null) {
+        for (ResultadoPartido p : partidos) {
+            if (!p.jugado()) {
                 continue;
             }
-            FilaPosicion local = tabla.computeIfAbsent(p.getLocalId(), id -> new FilaPosicion(id, nombres.get(id)));
-            FilaPosicion visita = tabla.computeIfAbsent(p.getVisitanteId(), id -> new FilaPosicion(id, nombres.get(id)));
-            int gl = p.getGolesLocal();
-            int gv = p.getGolesVisitante();
+            FilaPosicion local = tabla.computeIfAbsent(p.localId(), id -> new FilaPosicion(id, nombres.get(id)));
+            FilaPosicion visita = tabla.computeIfAbsent(p.visitanteId(), id -> new FilaPosicion(id, nombres.get(id)));
+            int gl = p.golesLocal();
+            int gv = p.golesVisitante();
             local.setPj(local.getPj() + 1);
             visita.setPj(visita.getPj() + 1);
             local.setGf(local.getGf() + gl);

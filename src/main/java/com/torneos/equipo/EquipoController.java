@@ -1,5 +1,6 @@
 package com.torneos.equipo;
 
+import com.torneos.equipo.modelo.Equipo;
 import com.torneos.torneo.TorneoApi;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;

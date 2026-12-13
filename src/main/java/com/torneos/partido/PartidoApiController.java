@@ -26,7 +26,7 @@ public class PartidoApiController {
 
     @GetMapping
     @Operation(summary = "Listar los partidos de un torneo (público)")
-    public List<Partido> listar(@PathVariable int torneoId) {
+    public List<PartidoResumen> listar(@PathVariable int torneoId) {
         return fixture.listarPartidos(torneoId);
     }
 
