@@ -88,16 +88,21 @@ Si el puerto 8083 está ocupado, inicia el JAR con `java -jar target/torneos.jar
 
 ## Estructura
 ```
-src/main/java/com/torneos
-├── torneo/         -> Jose   (Torneo, TorneoService, TorneoController)
-├── equipo/         -> Daysi  (Equipo, EquipoService, EquipoController)
-├── partido/        -> Alvaro (Partido, FixtureService, PartidoController)
-├── clasificacion/  -> Luis   (FilaPosicion, ClasificacionService, ...)
-├── usuario/        -> Luis   (Usuario, UsuarioService, AuthController)
+src/main/java/com/torneos           (monolito modular: un paquete por modulo / contexto delimitado)
+├── torneo/         -> Jose   TorneoApi, TorneoResumen (contrato) | TorneoService, TorneoRepository, controladores | modelo/Torneo
+├── equipo/         -> Daysi  EquipoApi (contrato) | EquipoService, EquipoRepository, controladores | modelo/Equipo
+├── partido/        -> Alvaro PartidoApi, PartidoResumen, FasePartido, ClasificadorLiguilla (contrato) | FixtureService, PartidoRepository | modelo/Partido
+├── clasificacion/  -> Luis   ClasificacionService, TablaPosiciones, TraductorDePartidos (anticorrupcion) | modelo/ResultadoPartido
+├── usuario/        -> Luis   UsuarioService, UsuarioRepository, seguridad JWT | modelo/Usuario
 └── common/         -> compartido (Home, manejo de errores)
 src/main/resources  -> application.properties, db/migration/, templates/
-src/test/java       -> pruebas unitarias (misma estructura de paquetes)
+src/test/java       -> pruebas unitarias + ArquitecturaModularTest (ArchUnit)
 ```
+Reglas de modularidad (verificadas por `ArquitecturaModularTest`):
+- De otro modulo solo se usa su **contrato publico** (interfaz `*Api` y sus DTOs); ninguna otra clase es visible.
+- Las entidades (`modelo/`) nunca salen de su modulo ni aparecen en los `*ApiController`: la API publica DTOs.
+- El SQL vive solo en los `*Repository` de cada modulo; los servicios no usan `JdbcTemplate`.
+- Base de datos unica con separacion logica: ningun modulo consulta las tablas de otro.
 
 ## Construccion automatica (Maven)
 ```powershell
