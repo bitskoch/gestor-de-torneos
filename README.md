@@ -129,6 +129,18 @@ Para ejecutar esa misma prueba en local:
 mvn "-Dtest=TorneoSeleniumIT" test
 ```
 
+## Rendimiento con JMeter
+
+El plan [consultar-torneos.jmx](qa/jmeter/consultar-torneos.jmx) ejecuta 25 peticiones a `GET /api/v1/torneos` con cinco usuarios virtuales y verifica HTTP 200 en cada respuesta.
+
+Con la aplicación de prueba en `localhost:8083`, ejecuta desde la raíz del repositorio:
+
+```powershell
+jmeter.bat -n -t qa/jmeter/consultar-torneos.jmx -l target/jmeter-torneos-local.jtl
+```
+
+Usa un archivo JTL nuevo por ejecución. La etapa **Rendimiento JMeter** requiere `jmeter.bat` en el PATH del agente Windows y la aplicación de prueba disponible en el puerto 8083 del agente. Jenkins archiva el JTL y el log y marca la etapa como fallida si faltan muestras o alguna solicitud falla.
+
 ## ZAP
 Con la app corriendo en el puerto 8083: ZAP → Quick Start → Automated Scan → `http://localhost:8083` → Attack → Informe → Generar informe.
 
