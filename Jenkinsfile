@@ -22,6 +22,12 @@ pipeline {
                 bat 'mvn -B -ntp clean verify'
             }
         }
+
+        stage('Selenium') {
+            steps {
+                bat 'mvn -B -ntp -Dtest=TorneoSeleniumIT test'
+            }
+        }
     }
 
     post {

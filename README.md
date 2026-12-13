@@ -115,12 +115,19 @@ El modelo de construccion es `pom.xml` (info del proyecto, compilador Java 17, d
 
 ## Jenkins
 
-El `Jenkinsfile` compila el proyecto, ejecuta las pruebas con `mvn clean verify`, publica los resultados JUnit y archiva `target/torneos.jar`.
+El `Jenkinsfile` ejecuta las pruebas de Maven y, en la etapa **Selenium**, abre Chrome sin interfaz para iniciar sesión como organizador, crear un torneo y comprobar que sigue en la lista al recargar. La prueba inicia la aplicación en un puerto dinámico con una base H2 temporal. Jenkins publica los resultados JUnit y archiva `target/torneos.jar`.
 
 1. En **Manage Jenkins → Tools**, configura un JDK con el nombre `JDK17` y Java 17, y una instalacion Maven con el nombre `Maven3` (Maven 3.9 o posterior).
 2. Crea un job **Pipeline** y selecciona **Pipeline script from SCM**.
 3. Selecciona **Git**, usa `https://github.com/bitskoch/gestor-de-torneos.git`, configura la rama `development` y deja `Jenkinsfile` como *Script Path*.
-4. Guarda y selecciona **Build Now**. El servicio de Jenkins debe poder acceder al JDK y Maven configurados.
+4. Instala Chrome en el agente Windows de Jenkins. La cuenta del agente debe poder abrir Chrome y disponer del ChromeDriver compatible, que Selenium Manager puede descargar si tiene acceso a Internet.
+5. Guarda y selecciona **Build Now**. Revisa la etapa **Selenium** y el resultado de `TorneoSeleniumIT` en **Test Result**.
+
+Para ejecutar esa misma prueba en local:
+
+```powershell
+mvn "-Dtest=TorneoSeleniumIT" test
+```
 
 ## ZAP
 Con la app corriendo en el puerto 8083: ZAP → Quick Start → Automated Scan → `http://localhost:8083` → Attack → Informe → Generar informe.
