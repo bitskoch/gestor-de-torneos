@@ -11,5 +11,5 @@ import java.util.Map;
 public interface ClasificadorLiguilla {
 
     /** Devuelve los ids de equipo ordenados del primer al ultimo puesto. */
-    List<Integer> ordenarEquipos(List<Partido> partidos, Map<Integer, String> nombres);
+    List<Integer> ordenarEquipos(List<PartidoResumen> partidos, Map<Integer, String> nombres);
 }

@@ -1,7 +1,7 @@
 package com.torneos.clasificacion;
 
 import com.torneos.partido.ClasificadorLiguilla;
-import com.torneos.partido.Partido;
+import com.torneos.partido.PartidoResumen;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -15,8 +15,9 @@ import java.util.Map;
 public class ClasificadorPorPuntos implements ClasificadorLiguilla {
 
     @Override
-    public List<Integer> ordenarEquipos(List<Partido> partidos, Map<Integer, String> nombres) {
-        return TablaPosiciones.ordenar(partidos, nombres).stream()
+    public List<Integer> ordenarEquipos(List<PartidoResumen> partidos, Map<Integer, String> nombres) {
+        return TablaPosiciones.ordenar(partidos.stream().map(TraductorDePartidos::aResultado).toList(), nombres)
+                .stream()
                 .map(FilaPosicion::getEquipoId)
                 .toList();
     }

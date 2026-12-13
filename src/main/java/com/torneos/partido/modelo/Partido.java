@@ -1,5 +1,10 @@
-package com.torneos.partido;
+package com.torneos.partido.modelo;
 
+import com.torneos.partido.FasePartido;
+
+/**
+ * Entidad interna del modulo Partido. Los demas modulos no la ven: usan PartidoResumen.
+ */
 public class Partido {
     private int id;
     private int torneoId;

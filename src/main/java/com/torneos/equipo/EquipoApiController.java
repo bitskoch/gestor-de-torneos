@@ -30,11 +30,7 @@ public class EquipoApiController {
     @GetMapping
     @Operation(summary = "Listar equipos o buscar por nombre (público)")
     public List<EquipoRespuesta> listar(@RequestParam(defaultValue = "") String q) {
-        List<Equipo> resultados = q.isBlank() ? equipos.listar() : equipos.buscarPorNombre(q.trim());
-        return resultados.stream()
-                .map(equipo -> new EquipoRespuesta(equipo.getId(), equipo.getNombre(),
-                        equipo.getCiudad(), equipo.getTorneoId()))
-                .toList();
+        return equipos.listarRespuestas(q);
     }
 
     @PostMapping
@@ -48,25 +44,24 @@ public class EquipoApiController {
     @GetMapping("/{equipoId}/jugadores")
     @Operation(summary = "Consultar el plantel de un equipo (público)")
     public List<Jugador> jugadores(@PathVariable int equipoId) {
-        Equipo equipo = existente(equipoId);
-        return equipos.jugadoresPorEquipo(List.of(equipo)).getOrDefault(equipoId, List.of());
+        verificarExiste(equipoId);
+        return equipos.plantel(equipoId);
     }
 
     @PostMapping("/{equipoId}/jugadores")
     @Operation(summary = "Agregar un jugador al plantel (público)")
     public ResponseEntity<Jugador> agregarJugador(@PathVariable int equipoId, @RequestBody NuevoJugador cuerpo) {
-        existente(equipoId);
+        verificarExiste(equipoId);
         equipos.agregarJugador(cuerpo.nombre(), cuerpo.dorsal(), equipoId);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new Jugador(equipoId, cuerpo.nombre(), cuerpo.dorsal()));
     }
 
-    private Equipo existente(int equipoId) {
-        return equipos.buscarPorId(equipoId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Equipo no encontrado"));
+    private void verificarExiste(int equipoId) {
+        if (!equipos.existe(equipoId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Equipo no encontrado");
+        }
     }
-
-    public record EquipoRespuesta(int id, String nombre, String escuela, int torneoId) {}
 
     public record NuevoEquipo(String nombre, String escuela, int torneoId) {}
 

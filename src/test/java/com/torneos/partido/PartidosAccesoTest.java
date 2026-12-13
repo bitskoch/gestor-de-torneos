@@ -51,9 +51,9 @@ class PartidosAccesoTest {
         torneos.cambiarEstado(torneoId, "EN_CURSO");
         assertThat(fixture.generarFixture(torneoId)).isEqualTo(3);
         fixture.listarPartidos(torneoId).forEach(partido -> fixture.registrarResultado(torneoId, partido.getId(), 0, 0));
-        List<Partido> partidos = fixture.listarPartidos(torneoId);
+        List<PartidoResumen> partidos = fixture.listarPartidos(torneoId);
         assertThat(partidos).hasSize(4);
-        Partido finalLiguilla = partidos.get(3);
+        PartidoResumen finalLiguilla = partidos.get(3);
         assertThat(finalLiguilla.getFase()).isEqualTo(FasePartido.FINAL);
         assertThat(List.of(finalLiguilla.getLocalNombre(), finalLiguilla.getVisitanteNombre()))
                 .containsExactly("Alfa", "Beta");
@@ -68,14 +68,14 @@ class PartidosAccesoTest {
                 .isInstanceOf(IllegalStateException.class);
         jdbc.update("UPDATE torneo SET estado = 'EN_CURSO' WHERE id = 1");
         assertThat(fixture.generarFixture(1)).isEqualTo(28);
-        List<Partido> liga = fixture.listarPartidos(1);
+        List<PartidoResumen> liga = fixture.listarPartidos(1);
         assertThat(liga).extracting(p -> List.of(Math.min(p.getLocalId(), p.getVisitanteId()),
                 Math.max(p.getLocalId(), p.getVisitanteId()))).doesNotHaveDuplicates();
-        for (Partido partido : liga) {
+        for (PartidoResumen partido : liga) {
             int golesLocal = partido.getLocalId() < partido.getVisitanteId() ? 1 : 0;
             fixture.registrarResultado(1, partido.getId(), golesLocal, 1 - golesLocal);
         }
-        List<Partido> semifinales = fixture.listarPartidos(1).stream()
+        List<PartidoResumen> semifinales = fixture.listarPartidos(1).stream()
                 .filter(partido -> partido.getFase() == FasePartido.SEMIFINAL).toList();
         assertThat(semifinales).extracting(p -> List.of(p.getLocalId(), p.getVisitanteId()))
                 .containsExactly(List.of(1, 4), List.of(2, 3));
@@ -84,7 +84,7 @@ class PartidosAccesoTest {
         assertThatThrownBy(() -> fixture.registrarResultado(1, semifinales.get(0).getId(), 1, 1))
                 .isInstanceOf(IllegalArgumentException.class);
         semifinales.forEach(partido -> fixture.registrarResultado(1, partido.getId(), 2, 1));
-        Partido finalLiguilla = fixture.listarPartidos(1).stream()
+        PartidoResumen finalLiguilla = fixture.listarPartidos(1).stream()
                 .filter(partido -> partido.getFase() == FasePartido.FINAL).findFirst().orElseThrow();
         assertThat(List.of(finalLiguilla.getLocalId(), finalLiguilla.getVisitanteId())).containsExactly(1, 2);
         fixture.registrarResultado(1, finalLiguilla.getId(), 0, 1);
@@ -98,7 +98,7 @@ class PartidosAccesoTest {
     void consultaPublicaYMarcadorSoloConSesion() throws Exception {
         jdbc.update("UPDATE torneo SET estado = 'EN_CURSO' WHERE id = 1");
         assertThat(fixture.generarFixture(1)).isEqualTo(6);
-        Partido partido = fixture.listarPartidos(1).get(0);
+        PartidoResumen partido = fixture.listarPartidos(1).get(0);
 
         for (String ruta : new String[]{"/partidos", "/clasificacion", "/equipos"}) {
             mvc.perform(get(ruta)).andExpect(status().isOk());

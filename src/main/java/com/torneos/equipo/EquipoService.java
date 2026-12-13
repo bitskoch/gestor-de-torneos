@@ -1,5 +1,6 @@
 package com.torneos.equipo;
 
+import com.torneos.equipo.modelo.Equipo;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,6 +42,26 @@ public class EquipoService implements EquipoApi {
 
     public Map<Integer, List<Jugador>> jugadoresPorEquipo(List<Equipo> equipos) {
         return repositorio.jugadoresPorEquipo(equipos);
+    }
+
+    /** Equipos como DTO para la API REST: todos, o los que coinciden con el texto buscado. */
+    public List<EquipoRespuesta> listarRespuestas(String q) {
+        List<Equipo> resultados = q == null || q.isBlank() ? repositorio.listar() : repositorio.buscarPorNombre(q.trim());
+        return resultados.stream()
+                .map(equipo -> new EquipoRespuesta(equipo.getId(), equipo.getNombre(),
+                        equipo.getCiudad(), equipo.getTorneoId()))
+                .toList();
+    }
+
+    public boolean existe(int equipoId) {
+        return repositorio.buscarPorId(equipoId).isPresent();
+    }
+
+    /** Plantel de un equipo ordenado por dorsal (lista vacia si no tiene jugadores). */
+    public List<Jugador> plantel(int equipoId) {
+        return repositorio.buscarPorId(equipoId)
+                .map(equipo -> repositorio.jugadoresPorEquipo(List.of(equipo)).getOrDefault(equipoId, List.<Jugador>of()))
+                .orElse(List.of());
     }
 
     @Override

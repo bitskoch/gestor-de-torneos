@@ -1,5 +1,6 @@
 package com.torneos.equipo;
 
+import com.torneos.equipo.modelo.Equipo;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

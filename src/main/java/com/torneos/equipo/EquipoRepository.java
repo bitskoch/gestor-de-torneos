@@ -1,5 +1,6 @@
 package com.torneos.equipo;
 
+import com.torneos.equipo.modelo.Equipo;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;

@@ -1,15 +1,10 @@
 package com.torneos.torneo;
 
+import com.torneos.torneo.modelo.Torneo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Service;
 
-import java.sql.PreparedStatement;
-import java.sql.Statement;
 import java.util.List;
 import java.util.Set;
 
@@ -17,26 +12,22 @@ import java.util.Set;
 public class TorneoService implements TorneoApi {
 
     private static final Logger LOG = LoggerFactory.getLogger(TorneoService.class);
-    private static final String SELECT_TORNEOS = "SELECT id, nombre, tipo, estado, max_equipos FROM torneo";
     private static final Set<String> TIPOS_VALIDOS = Set.of("LIGA", "ELIMINATORIA", "GRUPOS");
-    private static final RowMapper<Torneo> TORNEO_MAPPER = (rs, i) ->
-            new Torneo(rs.getInt("id"), rs.getString("nombre"), rs.getString("tipo"),
-                    rs.getString("estado"), rs.getInt("max_equipos"));
 
-    private final JdbcTemplate jdbc;
+    private final TorneoRepository repositorio;
     private final InscritosPorTorneo inscritos;
 
-    public TorneoService(JdbcTemplate jdbc, InscritosPorTorneo inscritos) {
-        this.jdbc = jdbc;
+    public TorneoService(TorneoRepository repositorio, InscritosPorTorneo inscritos) {
+        this.repositorio = repositorio;
         this.inscritos = inscritos;
     }
 
     public List<Torneo> listar() {
-        return jdbc.query(SELECT_TORNEOS + " ORDER BY id", TORNEO_MAPPER);
+        return repositorio.listar();
     }
 
     public Torneo buscar(int id) {
-        return jdbc.queryForObject(SELECT_TORNEOS + " WHERE id = ?", TORNEO_MAPPER, id);
+        return repositorio.buscar(id);
     }
 
     // ---------- Interfaz publica del modulo (TorneoApi) ----------
@@ -48,12 +39,12 @@ public class TorneoService implements TorneoApi {
 
     @Override
     public TorneoResumen bloquearTorneo(int torneoId) {
-        return aResumen(jdbc.queryForObject(SELECT_TORNEOS + " WHERE id = ? FOR UPDATE", TORNEO_MAPPER, torneoId));
+        return aResumen(repositorio.bloquear(torneoId));
     }
 
     @Override
     public void marcarFinalizado(int torneoId) {
-        jdbc.update("UPDATE torneo SET estado = 'FINALIZADO' WHERE id = ?", torneoId);
+        repositorio.actualizarEstado(torneoId, "FINALIZADO");
     }
 
     private static TorneoResumen aResumen(Torneo t) {
@@ -73,18 +64,9 @@ public class TorneoService implements TorneoApi {
         if (maxEquipos < 2 || maxEquipos > Torneo.MAX_EQUIPOS) {
             throw new IllegalArgumentException("El cupo debe ser de 2 a " + Torneo.MAX_EQUIPOS + " equipos");
         }
-        KeyHolder claves = new GeneratedKeyHolder();
-        jdbc.update(conexion -> {
-            PreparedStatement ps = conexion.prepareStatement(
-                    "INSERT INTO torneo (nombre, tipo, estado, max_equipos) VALUES (?, ?, 'INSCRIPCION', ?)",
-                    Statement.RETURN_GENERATED_KEYS);
-            ps.setString(1, nombre);
-            ps.setString(2, tipo);
-            ps.setInt(3, maxEquipos);
-            return ps;
-        }, claves);
+        int id = repositorio.insertar(nombre, tipo, maxEquipos);
         LOG.info("Torneo creado: {}", nombre);
-        return claves.getKey().intValue();
+        return id;
     }
 
     public void cambiarEstado(int id, String nuevoEstado) {
@@ -94,7 +76,7 @@ public class TorneoService implements TorneoApi {
         Torneo t = buscar(id);
         if (t.getEstado().equals("INSCRIPCION")) {
             if (nuevoEstado.equals("EN_CURSO")) {
-                jdbc.update("UPDATE torneo SET estado = ? WHERE id = ?", nuevoEstado, id);
+                repositorio.actualizarEstado(id, nuevoEstado);
             } else {
                 throw new IllegalStateException("Desde INSCRIPCION solo se puede pasar a EN_CURSO");
             }
@@ -104,7 +86,7 @@ public class TorneoService implements TorneoApi {
                     if ("LIGA".equals(t.getTipo())) {
                         throw new IllegalStateException("La liguilla finaliza al registrar el resultado de la final");
                     }
-                    jdbc.update("UPDATE torneo SET estado = ? WHERE id = ?", nuevoEstado, id);
+                    repositorio.actualizarEstado(id, nuevoEstado);
                 } else {
                     throw new IllegalStateException("Desde EN_CURSO solo se puede pasar a FINALIZADO");
                 }

@@ -1,4 +1,4 @@
-package com.torneos.usuario;
+package com.torneos.usuario.modelo;
 
 public class Usuario {
     private int id;
