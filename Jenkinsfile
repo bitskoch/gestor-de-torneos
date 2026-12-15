@@ -11,8 +11,8 @@ pipeline {
     }
 
     parameters {
-        booleanParam(name: 'RUN_SONARQUBE', defaultValue: false, description: 'Analizar código y esperar el Quality Gate')
-        booleanParam(name: 'RUN_ZAP', defaultValue: false, description: 'Generar el informe pasivo de ZAP')
+        booleanParam(name: 'RUN_SONARQUBE', defaultValue: true, description: 'Analizar código y esperar el Quality Gate')
+        booleanParam(name: 'RUN_ZAP', defaultValue: true, description: 'Generar el informe pasivo de ZAP')
     }
 
     stages {

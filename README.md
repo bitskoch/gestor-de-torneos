@@ -159,11 +159,11 @@ sonar-scanner -Dsonar.token=token        # usa sonar-project.properties
 
 ## SonarQube y ZAP en el pipeline
 
-Para validar `development`, configura un job **Pipeline script from SCM** con el repositorio de GitHub, el *Branch Specifier* `*/development` y `Jenkinsfile` como ruta del script. Las etapas adicionales se activan desde **Build with Parameters**. En un job nuevo, la primera ejecución carga los parámetros del Jenkinsfile.
+Para validar `development`, configura un job **Pipeline script from SCM** con el repositorio de GitHub, el *Branch Specifier* `*/development` y `Jenkinsfile` como ruta del script. Ambas etapas se ejecutan por defecto. Puedes desmarcarlas para una ejecución concreta desde **Build with Parameters**. En un job nuevo, la primera ejecución carga los parámetros del Jenkinsfile.
 
 | Parámetro | Requisitos del agente Windows | Resultado |
 | --- | --- | --- |
 | `RUN_SONARQUBE` | `sonar-scanner.bat` en el PATH, SonarQube accesible según `sonar-project.properties` y una credencial de tipo **Secret text** con ID `sonarqube-token` para un token con permiso de análisis. | Envía el análisis y la cobertura JaCoCo al servidor. La etapa espera el Quality Gate y falla si el servidor lo rechaza. |
 | `RUN_ZAP` | `zap.bat` en el PATH, Java 17 o superior, complementos Automation Framework, Passive Scanner, Passive Scan Rules y Report Generation, y la aplicación de prueba disponible en `http://localhost:8083`. | Ejecuta cinco consultas GET públicas con el [plan pasivo](qa/zap/pasivo.yaml), espera a que termine el análisis y archiva `target/zap/zap-pasivo.html`. |
 
-Activa ambas opciones para incluir los dos análisis en la misma ejecución. Los resultados y los informes quedan asociados al build de Jenkins.
+Los resultados y los informes quedan asociados al build de Jenkins.
