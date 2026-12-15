@@ -10,6 +10,11 @@ pipeline {
         skipDefaultCheckout(true)
     }
 
+    parameters {
+        booleanParam(name: 'RUN_SONARQUBE', defaultValue: true, description: 'Analizar código y esperar el Quality Gate')
+        booleanParam(name: 'RUN_ZAP', defaultValue: true, description: 'Generar el informe pasivo de ZAP')
+    }
+
     stages {
         stage('Checkout') {
             steps {
@@ -51,6 +56,47 @@ pipeline {
             post {
                 always {
                     archiveArtifacts artifacts: 'target/jmeter-torneos.jtl, target/jmeter.log', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('ZAP pasivo') {
+            when { expression { params.RUN_ZAP } }
+            options { timeout(time: 5, unit: 'MINUTES') }
+            steps {
+                powershell '''
+                    $ErrorActionPreference = 'Stop'
+                    $plan = (Resolve-Path -LiteralPath 'qa/zap/pasivo.yaml').Path
+                    $zapHome = Join-Path $PWD 'target/zap-home'
+                    New-Item -ItemType Directory -Force -Path $zapHome, 'target/zap' | Out-Null
+                    $zap = (Get-Command zap.bat -CommandType Application -ErrorAction Stop).Source
+                    Push-Location -LiteralPath (Split-Path -Parent $zap)
+                    try {
+                        & $zap -cmd -port 8095 -dir $zapHome -autorun $plan
+                    } finally {
+                        Pop-Location
+                    }
+                    if ($LASTEXITCODE -ne 0) {
+                        throw "El plan pasivo de ZAP falló con código $LASTEXITCODE."
+                    }
+                    if (-not (Test-Path -LiteralPath 'target/zap/zap-pasivo.html' -PathType Leaf)) {
+                        throw 'ZAP no generó el informe HTML.'
+                    }
+                '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'target/zap/zap-pasivo.html', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('SonarQube') {
+            when { expression { params.RUN_SONARQUBE } }
+            options { timeout(time: 10, unit: 'MINUTES') }
+            steps {
+                withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')]) {
+                    bat 'call sonar-scanner.bat -Dsonar.qualitygate.wait=true'
                 }
             }
         }

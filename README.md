@@ -2,6 +2,11 @@
 
 ## Informe final de Ingeniería de Software II
 
+### Integrantes
+
+- HUAYNASI MAMANI JOSE LUIS
+- DAYSI JARA ARISACA
+
 El Gestor de Torneos permite crear torneos de liga o eliminatoria, inscribir equipos y jugadores, generar calendarios, registrar marcadores y consultar la tabla de posiciones. El visitante puede consultar los resultados y gestionar inscripciones. El organizador inicia sesión para crear torneos, cambiar su estado, generar el calendario y registrar marcadores.
 
 El rediseño consolidó un **monolito modular**. Los módulos separan las reglas de negocio del acceso a datos y se comunican mediante interfaces Java y objetos de transferencia de datos (DTO). La interfaz web y la API REST se ejecutan juntas en Spring Boot, con persistencia en MySQL.
@@ -171,6 +176,8 @@ mvn clean install        # ciclo completo
 El modelo de construccion es `pom.xml` (info del proyecto, compilador Java 17, dependencias, plugins).
 
 ## Jenkins
+
+Las etapas **ZAP pasivo** y **SonarQube** se ejecutan por defecto. En el agente Windows, agrega `zap.bat` y `sonar-scanner.bat` al `PATH`, deja la aplicación de prueba en `http://localhost:8083` y configura en Jenkins la credencial **Secret text** `sonarqube-token`. ZAP aplica el [plan pasivo](qa/zap/pasivo.yaml) y archiva el informe HTML. SonarQube espera el resultado del Quality Gate. Puedes desactivar cualquiera de estas etapas para un build desde **Build with Parameters**.
 
 El `Jenkinsfile` ejecuta las pruebas de Maven y, en la etapa **Selenium**, abre Chrome sin interfaz para iniciar sesión como organizador, crear un torneo y comprobar que sigue en la lista al recargar. La prueba inicia la aplicación en un puerto dinámico con una base H2 temporal. Jenkins publica los resultados JUnit y archiva `target/torneos.jar`.
 
