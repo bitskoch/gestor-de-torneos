@@ -69,7 +69,13 @@ pipeline {
                     $plan = (Resolve-Path -LiteralPath 'qa/zap/pasivo.yaml').Path
                     $zapHome = Join-Path $PWD 'target/zap-home'
                     New-Item -ItemType Directory -Force -Path $zapHome, 'target/zap' | Out-Null
-                    & zap.bat -cmd -dir $zapHome -autorun $plan
+                    $zap = (Get-Command zap.bat -CommandType Application -ErrorAction Stop).Source
+                    Push-Location -LiteralPath (Split-Path -Parent $zap)
+                    try {
+                        & $zap -cmd -port 8095 -dir $zapHome -autorun $plan
+                    } finally {
+                        Pop-Location
+                    }
                     if ($LASTEXITCODE -ne 0) {
                         throw "El plan pasivo de ZAP falló con código $LASTEXITCODE."
                     }
